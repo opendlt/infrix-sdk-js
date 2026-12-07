@@ -105,7 +105,7 @@ export class ObjectSubClient extends SubClient {
   ): Promise<{ intentId: string; status: string }> {
     return this.rpc<{ intentId: string; status: string }>(
       'object.transition',
-      { type, id, newState, ...opts }
+      { type, objectId: id, newState, ...opts }
     );
   }
 

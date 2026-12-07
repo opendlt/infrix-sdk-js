@@ -38,9 +38,10 @@ const client = () => new InfrixClient('http://node.test', identity);
 test('committeeGet posts committee.get with its identifier and the disclosure context', async () => {
   const posted: Posted[] = [];
   node(posted, { committeeId: 'committee-1', motions: [], total: 0 });
-  const got = await withNode(() => client().jsonrpc.committeeGet<{ committeeId: string }>({ id: 'committee-1' }));
+  const got = await withNode(() => client().jsonrpc.committeeGet<{ committeeId: string }>({ committeeId: 'committee-1' }));
   assert.equal(posted[0].method, 'committee.get');
-  assert.equal(posted[0].params.id, 'committee-1');
+  assert.equal(posted[0].params.committeeId, 'committee-1');
+  assert.equal(posted[0].params.id, undefined, 'committees/{committeeId} is stated by its one key, never id');
   assert.equal(posted[0].params.actor, 'acc://myco.acme');
   assert.deepEqual(got, { committeeId: 'committee-1', motions: [], total: 0 });
 });
@@ -92,4 +93,21 @@ test('every method posts the JSON-RPC method it is named for', async () => {
     assert.ok(!seen.has(method), `${method} is posted by two methods`);
     seen.add(method);
   }
+});
+
+test('trust.evaluate states the identity it evaluates, never the disclosure context default (2c-main-1207)', async () => {
+  const posted: Posted[] = [];
+  node(posted, { identity: 'acc://subject.acme', profileId: 'tp-1', meetsThreshold: true, trustLevel: 'high' });
+  const c = new InfrixClient('http://node.test', { ...identity, identity: 'acc://caller.acme' });
+  await withNode(() => c.trust.evaluate('tp-1', { minFinality: 'deterministic' }, 'acc://subject.acme'));
+  assert.equal(posted[0].method, 'trust.evaluate');
+  assert.equal(posted[0].params.profileId, 'tp-1');
+  assert.equal(posted[0].params.identity, 'acc://subject.acme', 'the stated subject, not the caller the client defaults');
+  assert.equal(posted[0].params.id, undefined);
+  const none: Posted[] = [];
+  node(none, {});
+  await withNode(() =>
+    assert.rejects(() => c.trust.evaluate('tp-1', {}, ' '), /identity is required/)
+  );
+  assert.equal(none.length, 0, 'an evaluation with no subject is refused before anything is posted');
 });

@@ -86,6 +86,22 @@ async function recordingRequests(result: unknown, call: (c: InfrixClient) => Pro
   }
 }
 
+test('mission.sloCreate sends the body the SLO door declares, by the one key contract', async () => {
+  const r = await recordingRequests({ governed: true }, (c) =>
+    c.mission.sloCreate('acc://slo.acme/c', { sloId: 'p99', metric: 'latency_p99', operator: 'lt', target: 250, windowBlocks: 100 }));
+  assert.equal(r.sent.length, 1);
+  const req = JSON.parse(r.sent[0]);
+  assert.equal(req.method, 'mission.slo.create');
+  assert.equal(req.params.contract, 'acc://slo.acme/c');
+  assert.equal(req.params.sloId, 'p99');
+  assert.equal(req.params.operator, 'lt');
+  assert.equal(req.params.windowBlocks, 100);
+  assert.equal(req.params.window, undefined, 'window is no field of the door');
+  assert.equal(req.params.contractUrl, undefined, 'the contract is stated by its one key');
+  const probe = new InfrixClient('http://node.test', { actor: 'acc://myco.acme', purpose: 'audit' });
+  await assert.rejects(probe.mission.sloCreate('acc://slo.acme/c', { sloId: '', metric: 'm', operator: 'lt', target: 1 }), /sloId, metric and operator are required/);
+});
+
 test('client.mission is a constructed MissionClient, and global() and systemAlerts() reach the routes they name', async () => {
   const probe = new InfrixClient('http://node.test', { actor: 'acc://myco.acme', purpose: 'audit' });
   assert.equal(typeof probe.mission, 'object', 'InfrixClient has no `mission` member: client.mission.global() would throw');

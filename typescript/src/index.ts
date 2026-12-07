@@ -968,12 +968,12 @@ export class SwarmClient {
 
   /** Write a channel value. */
   async channelSet(swarmId: string, key: string, value: string): Promise<void> {
-    await this.rpc<void>('swarm.channel.set', { swarm_id: swarmId, key, value });
+    await this.rpc<void>('swarm.channel.set', { swarmId, key, value });
   }
 
   /** Execute a coordinated action. */
   async coordinate(swarmId: string, action: string, args: Record<string, unknown> = {}): Promise<SwarmCoordinateResult> {
-    return this.rpc<SwarmCoordinateResult>('swarm.coordinate', { swarm_id: swarmId, action, args });
+    return this.rpc<SwarmCoordinateResult>('swarm.coordinate', { swarmId, action, args });
   }
 
   /** Add a member to the swarm. */
@@ -988,17 +988,17 @@ export class SwarmClient {
 
   /** Resume a swarm from collective immune state. */
   async resume(swarmId: string): Promise<void> {
-    await this.rpc<void>('swarm.resume', { swarm_id: swarmId });
+    await this.rpc<void>('swarm.resume', { swarmId });
   }
 
   /** Dissolve a swarm. */
   async dissolve(swarmId: string): Promise<void> {
-    await this.rpc<void>('swarm.dissolve', { swarm_id: swarmId });
+    await this.rpc<void>('swarm.dissolve', { swarmId });
   }
 
   /** Submit an upgrade proposal. */
   async upgrade(swarmId: string, proposal: Record<string, unknown>): Promise<SwarmUpgradeResult> {
-    return this.rpc<SwarmUpgradeResult>('swarm.upgrade', { swarm_id: swarmId, ...proposal });
+    return this.rpc<SwarmUpgradeResult>('swarm.upgrade', { swarmId, ...proposal });
   }
 }
 
@@ -1039,6 +1039,17 @@ export interface MissionSLOList {
   readonly definitions: unknown;
   /** How each SLO is doing. */
   readonly status: unknown;
+}
+
+/** The body of POST /v4/mission/contracts/{contract}/slos (mission.slo.create). */
+export interface MissionSLODefinition {
+  sloId: string;
+  name?: string;
+  metric: string;
+  /** The comparison the metric is held to, as the node's SLO engine reads it. */
+  operator: string;
+  target: number;
+  windowBlocks?: number;
 }
 
 export interface MissionAlert {
@@ -1084,8 +1095,19 @@ export class MissionClient {
     const answer = await this.rest<unknown>('GET', `/v4/mission/contracts/${encodeURIComponent(contract)}/slos`);
     return declaredMembers<MissionSLOList>(MISSION_SLOS_ROUTE, answer, ['contract', 'definitions', 'status']);
   }
-  async sloCreate(contract: string, metric: string, target: number, window: string): Promise<void> {
-    await this.rpc<void>('mission.slo.create', { contract, metric, target, window });
+  /**
+   * Defines an SLO on a contract (POST /v4/mission/contracts/{contract}/slos, a governed SUBSYSTEM_ACTION {mission, slo_create}): the body
+   * the door declares, sloId, metric and operator required. It used to send `window` and no sloId or operator, which the door refused.
+   */
+  async sloCreate(contract: string, slo: MissionSLODefinition): Promise<unknown> {
+    checkPathValue(MISSION_SLOS_ROUTE, 'contract', contract);
+    if (!slo.sloId || !slo.metric || !slo.operator) {
+      throw new Error('sloCreate: sloId, metric and operator are required');
+    }
+    const params: Record<string, unknown> = { contract, sloId: slo.sloId, metric: slo.metric, operator: slo.operator, target: slo.target };
+    if (slo.name !== undefined) params.name = slo.name;
+    if (slo.windowBlocks !== undefined) params.windowBlocks = slo.windowBlocks;
+    return this.rpc<unknown>('mission.slo.create', params);
   }
   /**
    * Firing alerts for one contract.

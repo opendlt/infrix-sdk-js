@@ -57,18 +57,27 @@ export class TrustSubClient extends SubClient {
   }
 
   /**
-   * Evaluate a trust profile against requirements.
+   * Evaluate an identity against a trust profile's requirements (POST /v4/trust/{profileId}/evaluate).
    *
-   * @param profileId - The trust profile to evaluate
+   * The identity evaluated is stated, never defaulted: before 2c-main-1207 this sent no identity, so the node evaluated whatever
+   * identity the client's disclosure context carried (the caller), and no other identity could be evaluated.
+   *
+   * @param profileId - The trust profile to evaluate against, by its profileId
    * @param requirements - Minimum trust requirements to check against
+   * @param identity - The identity to evaluate (the door's required subject)
    */
   async evaluate(
     profileId: string,
-    requirements: Record<string, unknown>
+    requirements: Record<string, unknown>,
+    identity: string
   ): Promise<TrustEvaluation> {
+    if (typeof identity !== 'string' || identity.trim() === '') {
+      throw new Error('trust.evaluate: identity is required (the identity to evaluate; it is never taken from the disclosure context)');
+    }
     return this.rpc<TrustEvaluation>('trust.evaluate', {
       profileId,
       requirements,
+      identity,
     });
   }
 

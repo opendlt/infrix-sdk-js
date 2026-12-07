@@ -116,8 +116,8 @@ export class GenRpcReads extends SubClient {
   }
 
   /** Call ghost.getRecording. */
-  ghostGetRecording<T = unknown>(params: { id: string } & GenRpcExtraParams): Promise<T> {
-    return this.rpc<T>('ghost.getRecording', { ...params, id: params.id });
+  ghostGetRecording<T = unknown>(params: { receiptId: string } & GenRpcExtraParams): Promise<T> {
+    return this.rpc<T>('ghost.getRecording', { ...params, receiptId: params.receiptId });
   }
 
   /** Call immune.alerts. */
@@ -131,7 +131,7 @@ export class GenRpcReads extends SubClient {
   }
 
   /** Call immune.forensicReport. */
-  immuneForensicReport<T = unknown>(params: { report?: string } & GenRpcExtraParams = {}): Promise<T> {
+  immuneForensicReport<T = unknown>(params: { reportId?: string } & GenRpcExtraParams = {}): Promise<T> {
     return this.rpc<T>('immune.forensicReport', params);
   }
 
@@ -363,11 +363,6 @@ export class GenRpcReads extends SubClient {
   /** Call temporal.uniqueCallers. */
   temporalUniqueCallers<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
     return this.rpc<T>('temporal.uniqueCallers', params);
-  }
-
-  /** Call tx.trace. */
-  txTrace<T = unknown>(params: { txHash: string } & GenRpcExtraParams): Promise<T> {
-    return this.rpc<T>('tx.trace', { ...params, txHash: params.txHash });
   }
 
   /** Call verify.properties. */

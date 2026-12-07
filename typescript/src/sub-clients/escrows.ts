@@ -51,7 +51,7 @@ export class EscrowSubClient extends SubClient {
     opts?: { identity?: string }
   ): Promise<{ intentId: string; status: string }> {
     return this.rpc<{ intentId: string; status: string }>('escrow.release', {
-      id,
+      escrowId: id,
       ...opts,
     });
   }
@@ -64,7 +64,7 @@ export class EscrowSubClient extends SubClient {
     reason: string
   ): Promise<{ intentId: string; status: string }> {
     return this.rpc<{ intentId: string; status: string }>('escrow.dispute', {
-      id,
+      escrowId: id,
       reason,
     });
   }

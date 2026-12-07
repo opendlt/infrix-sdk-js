@@ -61,6 +61,8 @@ export interface ApprovalsWriteRootAnswer {
 
 /** The body members POST /v4/approvals accepts. */
 export interface ApprovalsWriteRootBody {
+  readonly governanceSignature?: unknown;
+  readonly governanceTransaction?: unknown;
   readonly identity?: unknown;
   readonly intentId?: unknown;
   readonly keyPageRef?: unknown;
@@ -89,7 +91,6 @@ export interface ApprovalsWriteDenyAnswer {
 export interface ApprovalsWriteDenyBody {
   readonly actor: unknown;
   readonly approvalId?: unknown;
-  readonly id?: unknown;
   readonly intentId?: unknown;
   readonly reason?: unknown;
 }
@@ -105,7 +106,6 @@ export interface ApprovalsWriteRevokeAnswer {
 export interface ApprovalsWriteRevokeBody {
   readonly actor: unknown;
   readonly approvalId?: unknown;
-  readonly id?: unknown;
   readonly reason?: unknown;
 }
 
@@ -120,7 +120,6 @@ export interface ApprovalsWriteForIdDenyAnswer {
 export interface ApprovalsWriteForIdDenyBody {
   readonly actor: unknown;
   readonly approvalId?: unknown;
-  readonly id?: unknown;
   readonly intentId?: unknown;
   readonly reason?: unknown;
 }
@@ -136,7 +135,6 @@ export interface ApprovalsWriteForIdRevokeAnswer {
 export interface ApprovalsWriteForIdRevokeBody {
   readonly actor: unknown;
   readonly approvalId?: unknown;
-  readonly id?: unknown;
   readonly reason?: unknown;
 }
 
@@ -199,8 +197,8 @@ export class ApprovalsWrites extends SubClient {
 
   /** Send POST /v4/approvals. */
   async root(body: ApprovalsWriteRootBody): Promise<ApprovalsWriteRootAnswer> {
-    genCheckBody('POST /v4/approvals', body, [['identity', false], ['intentId', false], ['keyPageRef', false], ['planHash', false], ['rationale', false], ['role', false], ['signature', false], ['signatureAlgorithm', false], ['signaturePayload', false], ['signatureTimestamp', false], ['signerPublicKey', false], ['signerVersion', false], ['stageId', false], ['targetId', false], ['targetType', false]]);
-    const r = await this.rest<Partial<ApprovalsWriteRootAnswer>>('POST', '/v4/approvals', { identity: body.identity, intentId: body.intentId, keyPageRef: body.keyPageRef, planHash: body.planHash, rationale: body.rationale, role: body.role, signature: body.signature, signatureAlgorithm: body.signatureAlgorithm, signaturePayload: body.signaturePayload, signatureTimestamp: body.signatureTimestamp, signerPublicKey: body.signerPublicKey, signerVersion: body.signerVersion, stageId: body.stageId, targetId: body.targetId, targetType: body.targetType });
+    genCheckBody('POST /v4/approvals', body, [['governanceSignature', false], ['governanceTransaction', false], ['identity', false], ['intentId', false], ['keyPageRef', false], ['planHash', false], ['rationale', false], ['role', false], ['signature', false], ['signatureAlgorithm', false], ['signaturePayload', false], ['signatureTimestamp', false], ['signerPublicKey', false], ['signerVersion', false], ['stageId', false], ['targetId', false], ['targetType', false]]);
+    const r = await this.rest<Partial<ApprovalsWriteRootAnswer>>('POST', '/v4/approvals', { governanceSignature: body.governanceSignature, governanceTransaction: body.governanceTransaction, identity: body.identity, intentId: body.intentId, keyPageRef: body.keyPageRef, planHash: body.planHash, rationale: body.rationale, role: body.role, signature: body.signature, signatureAlgorithm: body.signatureAlgorithm, signaturePayload: body.signaturePayload, signatureTimestamp: body.signatureTimestamp, signerPublicKey: body.signerPublicKey, signerVersion: body.signerVersion, stageId: body.stageId, targetId: body.targetId, targetType: body.targetType });
     return {
       approvalId: genDeclared('POST /v4/approvals', 'approvalId', r.approvalId),
       intentId: genDeclared('POST /v4/approvals', 'intentId', r.intentId),
@@ -211,8 +209,8 @@ export class ApprovalsWrites extends SubClient {
 
   /** Send POST /v4/approvals/deny. */
   async deny(body: ApprovalsWriteDenyBody): Promise<ApprovalsWriteDenyAnswer> {
-    genCheckBody('POST /v4/approvals/deny', body, [['actor', true], ['approvalId', false], ['id', false], ['intentId', false], ['reason', false]]);
-    const r = await this.rest<Partial<ApprovalsWriteDenyAnswer>>('POST', '/v4/approvals/deny', { actor: body.actor, approvalId: body.approvalId, id: body.id, intentId: body.intentId, reason: body.reason });
+    genCheckBody('POST /v4/approvals/deny', body, [['actor', true], ['approvalId', false], ['intentId', false], ['reason', false]]);
+    const r = await this.rest<Partial<ApprovalsWriteDenyAnswer>>('POST', '/v4/approvals/deny', { actor: body.actor, approvalId: body.approvalId, intentId: body.intentId, reason: body.reason });
     return {
       id: genDeclared('POST /v4/approvals/deny', 'id', r.id),
       reason: genDeclared('POST /v4/approvals/deny', 'reason', r.reason),
@@ -222,8 +220,8 @@ export class ApprovalsWrites extends SubClient {
 
   /** Send POST /v4/approvals/revoke. */
   async revoke(body: ApprovalsWriteRevokeBody): Promise<ApprovalsWriteRevokeAnswer> {
-    genCheckBody('POST /v4/approvals/revoke', body, [['actor', true], ['approvalId', false], ['id', false], ['reason', false]]);
-    const r = await this.rest<Partial<ApprovalsWriteRevokeAnswer>>('POST', '/v4/approvals/revoke', { actor: body.actor, approvalId: body.approvalId, id: body.id, reason: body.reason });
+    genCheckBody('POST /v4/approvals/revoke', body, [['actor', true], ['approvalId', false], ['reason', false]]);
+    const r = await this.rest<Partial<ApprovalsWriteRevokeAnswer>>('POST', '/v4/approvals/revoke', { actor: body.actor, approvalId: body.approvalId, reason: body.reason });
     return {
       id: genDeclared('POST /v4/approvals/revoke', 'id', r.id),
       reason: genDeclared('POST /v4/approvals/revoke', 'reason', r.reason),
@@ -234,8 +232,8 @@ export class ApprovalsWrites extends SubClient {
   /** Send POST /v4/approvals/{id}/deny. */
   async forIdDeny(id: string, body: ApprovalsWriteForIdDenyBody): Promise<ApprovalsWriteForIdDenyAnswer> {
     genPathValue('POST /v4/approvals/{id}/deny', 'id', id, 'string');
-    genCheckBody('POST /v4/approvals/{id}/deny', body, [['actor', true], ['approvalId', false], ['id', false], ['intentId', false], ['reason', false]]);
-    const r = await this.rest<Partial<ApprovalsWriteForIdDenyAnswer>>('POST', `/v4/approvals/${encodeURIComponent(id)}/deny`, { actor: body.actor, approvalId: body.approvalId, id: body.id, intentId: body.intentId, reason: body.reason });
+    genCheckBody('POST /v4/approvals/{id}/deny', body, [['actor', true], ['approvalId', false], ['intentId', false], ['reason', false]]);
+    const r = await this.rest<Partial<ApprovalsWriteForIdDenyAnswer>>('POST', `/v4/approvals/${encodeURIComponent(id)}/deny`, { actor: body.actor, approvalId: body.approvalId, intentId: body.intentId, reason: body.reason });
     return {
       id: genDeclared('POST /v4/approvals/{id}/deny', 'id', r.id),
       reason: genDeclared('POST /v4/approvals/{id}/deny', 'reason', r.reason),
@@ -246,8 +244,8 @@ export class ApprovalsWrites extends SubClient {
   /** Send POST /v4/approvals/{id}/revoke. */
   async forIdRevoke(id: string, body: ApprovalsWriteForIdRevokeBody): Promise<ApprovalsWriteForIdRevokeAnswer> {
     genPathValue('POST /v4/approvals/{id}/revoke', 'id', id, 'string');
-    genCheckBody('POST /v4/approvals/{id}/revoke', body, [['actor', true], ['approvalId', false], ['id', false], ['reason', false]]);
-    const r = await this.rest<Partial<ApprovalsWriteForIdRevokeAnswer>>('POST', `/v4/approvals/${encodeURIComponent(id)}/revoke`, { actor: body.actor, approvalId: body.approvalId, id: body.id, reason: body.reason });
+    genCheckBody('POST /v4/approvals/{id}/revoke', body, [['actor', true], ['approvalId', false], ['reason', false]]);
+    const r = await this.rest<Partial<ApprovalsWriteForIdRevokeAnswer>>('POST', `/v4/approvals/${encodeURIComponent(id)}/revoke`, { actor: body.actor, approvalId: body.approvalId, reason: body.reason });
     return {
       id: genDeclared('POST /v4/approvals/{id}/revoke', 'id', r.id),
       reason: genDeclared('POST /v4/approvals/{id}/revoke', 'reason', r.reason),
