@@ -75,7 +75,7 @@ export class SettlementSubClient extends SubClient {
     }
   ): Promise<{ status: string }> {
     return this.rpc<{ status: string }>('settlement.approve', {
-      id,
+      settlementId: id,
       signatureAlgorithm: 'ed25519',
       ...opts,
     });

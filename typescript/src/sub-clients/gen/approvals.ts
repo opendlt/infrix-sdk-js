@@ -61,6 +61,8 @@ export interface ApprovalsWriteRootAnswer {
 
 /** The body members POST /v4/approvals accepts. */
 export interface ApprovalsWriteRootBody {
+  readonly governanceSignature?: unknown;
+  readonly governanceTransaction?: unknown;
   readonly identity?: unknown;
   readonly intentId?: unknown;
   readonly keyPageRef?: unknown;
@@ -195,8 +197,8 @@ export class ApprovalsWrites extends SubClient {
 
   /** Send POST /v4/approvals. */
   async root(body: ApprovalsWriteRootBody): Promise<ApprovalsWriteRootAnswer> {
-    genCheckBody('POST /v4/approvals', body, [['identity', false], ['intentId', false], ['keyPageRef', false], ['planHash', false], ['rationale', false], ['role', false], ['signature', false], ['signatureAlgorithm', false], ['signaturePayload', false], ['signatureTimestamp', false], ['signerPublicKey', false], ['signerVersion', false], ['stageId', false], ['targetId', false], ['targetType', false]]);
-    const r = await this.rest<Partial<ApprovalsWriteRootAnswer>>('POST', '/v4/approvals', { identity: body.identity, intentId: body.intentId, keyPageRef: body.keyPageRef, planHash: body.planHash, rationale: body.rationale, role: body.role, signature: body.signature, signatureAlgorithm: body.signatureAlgorithm, signaturePayload: body.signaturePayload, signatureTimestamp: body.signatureTimestamp, signerPublicKey: body.signerPublicKey, signerVersion: body.signerVersion, stageId: body.stageId, targetId: body.targetId, targetType: body.targetType });
+    genCheckBody('POST /v4/approvals', body, [['governanceSignature', false], ['governanceTransaction', false], ['identity', false], ['intentId', false], ['keyPageRef', false], ['planHash', false], ['rationale', false], ['role', false], ['signature', false], ['signatureAlgorithm', false], ['signaturePayload', false], ['signatureTimestamp', false], ['signerPublicKey', false], ['signerVersion', false], ['stageId', false], ['targetId', false], ['targetType', false]]);
+    const r = await this.rest<Partial<ApprovalsWriteRootAnswer>>('POST', '/v4/approvals', { governanceSignature: body.governanceSignature, governanceTransaction: body.governanceTransaction, identity: body.identity, intentId: body.intentId, keyPageRef: body.keyPageRef, planHash: body.planHash, rationale: body.rationale, role: body.role, signature: body.signature, signatureAlgorithm: body.signatureAlgorithm, signaturePayload: body.signaturePayload, signatureTimestamp: body.signatureTimestamp, signerPublicKey: body.signerPublicKey, signerVersion: body.signerVersion, stageId: body.stageId, targetId: body.targetId, targetType: body.targetType });
     return {
       approvalId: genDeclared('POST /v4/approvals', 'approvalId', r.approvalId),
       intentId: genDeclared('POST /v4/approvals', 'intentId', r.intentId),

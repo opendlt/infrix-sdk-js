@@ -968,37 +968,37 @@ export class SwarmClient {
 
   /** Write a channel value. */
   async channelSet(swarmId: string, key: string, value: string): Promise<void> {
-    await this.rpc<void>('swarm.channel.set', { swarm_id: swarmId, key, value });
+    await this.rpc<void>('swarm.channel.set', { swarmId, key, value });
   }
 
   /** Execute a coordinated action. */
   async coordinate(swarmId: string, action: string, args: Record<string, unknown> = {}): Promise<SwarmCoordinateResult> {
-    return this.rpc<SwarmCoordinateResult>('swarm.coordinate', { swarm_id: swarmId, action, args });
+    return this.rpc<SwarmCoordinateResult>('swarm.coordinate', { swarmId, action, args });
   }
 
   /** Add a member to the swarm. */
   async addMember(swarmId: string, address: string, alias: string, role?: string): Promise<void> {
-    await this.rpc<void>('swarm.add_member', { swarm_id: swarmId, address, alias, role });
+    await this.rpc<void>('swarm.add_member', { swarmId, address, alias, role });
   }
 
   /** Remove a member from the swarm. */
   async removeMember(swarmId: string, alias: string): Promise<void> {
-    await this.rpc<void>('swarm.remove_member', { swarm_id: swarmId, alias });
+    await this.rpc<void>('swarm.remove_member', { swarmId, alias });
   }
 
   /** Resume a swarm from collective immune state. */
   async resume(swarmId: string): Promise<void> {
-    await this.rpc<void>('swarm.resume', { swarm_id: swarmId });
+    await this.rpc<void>('swarm.resume', { swarmId });
   }
 
   /** Dissolve a swarm. */
   async dissolve(swarmId: string): Promise<void> {
-    await this.rpc<void>('swarm.dissolve', { swarm_id: swarmId });
+    await this.rpc<void>('swarm.dissolve', { swarmId });
   }
 
   /** Submit an upgrade proposal. */
   async upgrade(swarmId: string, proposal: Record<string, unknown>): Promise<SwarmUpgradeResult> {
-    return this.rpc<SwarmUpgradeResult>('swarm.upgrade', { swarm_id: swarmId, ...proposal });
+    return this.rpc<SwarmUpgradeResult>('swarm.upgrade', { swarmId, ...proposal });
   }
 }
 

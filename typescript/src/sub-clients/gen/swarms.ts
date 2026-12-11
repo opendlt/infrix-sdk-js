@@ -72,6 +72,9 @@ export interface SwarmsWriteForIdCoordinateAnswer {
 export interface SwarmsWriteForIdCoordinateBody {
   readonly actionName: unknown;
   readonly actor: unknown;
+  readonly caller?: unknown;
+  readonly gasLimit?: unknown;
+  readonly inputs?: unknown;
   readonly swarmId?: unknown;
 }
 
@@ -172,8 +175,8 @@ export class SwarmsWrites extends SubClient {
   /** Send POST /v4/swarms/{id}/coordinate. */
   async forIdCoordinate(id: string, body: SwarmsWriteForIdCoordinateBody): Promise<SwarmsWriteForIdCoordinateAnswer> {
     genPathValue('POST /v4/swarms/{id}/coordinate', 'id', id, 'string');
-    genCheckBody('POST /v4/swarms/{id}/coordinate', body, [['actionName', true], ['actor', true], ['swarmId', false]]);
-    const r = await this.rest<Partial<SwarmsWriteForIdCoordinateAnswer>>('POST', `/v4/swarms/${encodeURIComponent(id)}/coordinate`, { actionName: body.actionName, actor: body.actor, swarmId: body.swarmId });
+    genCheckBody('POST /v4/swarms/{id}/coordinate', body, [['actionName', true], ['actor', true], ['caller', false], ['gasLimit', false], ['inputs', false], ['swarmId', false]]);
+    const r = await this.rest<Partial<SwarmsWriteForIdCoordinateAnswer>>('POST', `/v4/swarms/${encodeURIComponent(id)}/coordinate`, { actionName: body.actionName, actor: body.actor, caller: body.caller, gasLimit: body.gasLimit, inputs: body.inputs, swarmId: body.swarmId });
     return {
       actionName: genDeclared('POST /v4/swarms/{id}/coordinate', 'actionName', r.actionName),
       governed: genDeclared('POST /v4/swarms/{id}/coordinate', 'governed', r.governed),
