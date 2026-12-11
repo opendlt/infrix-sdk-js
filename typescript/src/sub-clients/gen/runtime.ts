@@ -105,6 +105,20 @@ export function genParkedGuard(rest: GenRest): GenRest {
   return guarded;
 }
 
+/** The JSON-RPC injector with the parked envelope (status awaiting_approval and an intentId) turned into a GenParkedError: an act the node
+ * admitted but has not done is never handed back as done. */
+export function genRpcParkedGuard(rpc: GenRpc): GenRpc {
+  const guarded = async <T>(method: string, params: Record<string, unknown>): Promise<T> => {
+    const data = await rpc<T>(method, params);
+    const answer = data as unknown as Record<string, unknown> | null | undefined;
+    if (answer !== null && typeof answer === 'object' && answer.status === 'awaiting_approval' && typeof answer.intentId === 'string') {
+      throw new GenParkedError(method, answer);
+    }
+    return data;
+  };
+  return guarded;
+}
+
 /**
  * Refuse a body the route would not take as given: a member the route does not accept (the node would drop it in
  * silence) and a required member that is absent are both named, before any request is made.

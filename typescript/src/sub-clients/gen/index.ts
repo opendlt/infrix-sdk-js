@@ -34,6 +34,7 @@ import { ShapesReads } from './shapes';
 import { SwarmsReads, SwarmsWrites } from './swarms';
 import { TrustReads, TrustWrites } from './trust';
 import { GenRpcReads } from './rpc';
+import { GenRpcActs } from './acts';
 import type { GenQueryKind, GenRest, GenRpc } from './runtime';
 
 export * from './account';
@@ -70,7 +71,8 @@ export * from './shapes';
 export * from './swarms';
 export * from './trust';
 export * from './rpc';
-export { GenParkedError, genCheckBody, genCheckValue, genDeclared, genParkedGuard, genPathValue, genQuery } from './runtime';
+export * from './acts';
+export { GenParkedError, genCheckBody, genCheckValue, genDeclared, genParkedGuard, genPathValue, genQuery, genRpcParkedGuard } from './runtime';
 export type { GenBodyMember, GenQueryKind, GenQueryEntry } from './runtime';
 
 /** Typed governed writes (every POST and PUT that is not a read-only POST) that no hand-written client names, by route family. */
@@ -155,6 +157,8 @@ export class GeneratedRouteReads {
   readonly writes: GeneratedRouteWrites;
   /** The served JSON-RPC methods no hand-written client names. */
   readonly rpcMethods: GenRpcReads;
+  /** The act door's acts, each typed by its declared body. */
+  readonly acts: GenRpcActs;
 
   constructor(rpc: GenRpc, rest: GenRest) {
     this.account = new AccountReads(rpc, rest);
@@ -186,6 +190,7 @@ export class GeneratedRouteReads {
     this.trust = new TrustReads(rpc, rest);
     this.writes = new GeneratedRouteWrites(rpc, rest);
     this.rpcMethods = new GenRpcReads(rpc, rest);
+    this.acts = new GenRpcActs(rpc, rest);
   }
 }
 

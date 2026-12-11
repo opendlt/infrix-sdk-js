@@ -976,14 +976,20 @@ export class SwarmClient {
     return this.rpc<SwarmCoordinateResult>('swarm.coordinate', { swarmId, action, args });
   }
 
-  /** Add a member to the swarm. */
-  async addMember(swarmId: string, address: string, alias: string, role?: string): Promise<void> {
-    await this.rpc<void>('swarm.add_member', { swarmId, address, alias, role });
+  /**
+   * Add a member to the swarm: the governed SWARM_JOIN (POST /v4/swarms/{id}/members). The answer's status is `joined`, or
+   * `awaiting_approval` when the join is parked for approval and the roster is unchanged.
+   */
+  async addMember(swarmId: string, address: string, alias: string, role?: string): Promise<{ status: string; swarmId: string; alias: string; intentId: string; governed: boolean }> {
+    return this.rpc<{ status: string; swarmId: string; alias: string; intentId: string; governed: boolean }>('swarm.addMember', { swarmId, address, alias, role });
   }
 
-  /** Remove a member from the swarm. */
-  async removeMember(swarmId: string, alias: string): Promise<void> {
-    await this.rpc<void>('swarm.remove_member', { swarmId, alias });
+  /**
+   * Remove a member from the swarm: the swarm authority's governed removeMember act (POST /v4/swarms/{id}/members/remove). The answer's
+   * status is `removed`, or `awaiting_approval` when the removal is parked for approval and the member is still in the swarm.
+   */
+  async removeMember(swarmId: string, alias: string): Promise<{ status: string; swarmId: string; alias: string; intentId: string; governed: boolean }> {
+    return this.rpc<{ status: string; swarmId: string; alias: string; intentId: string; governed: boolean }>('swarm.removeMember', { swarmId, alias });
   }
 
   /** Resume a swarm from collective immune state. */
