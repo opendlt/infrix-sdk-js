@@ -191,9 +191,9 @@ export class GenRpcActs extends SubClient {
   }
 
   /** The act live.recordCompilation (POST /v4/acts/live/recordCompilation). */
-  async liveRecordCompilation(params: { authorId?: string; compilationId: string; newWasmHash?: string; sessionId: string; sourceDiff?: string }): Promise<GenActAnswer> {
-    genCheckBody('live.recordCompilation', params, [['authorId', false], ['compilationId', true], ['newWasmHash', false], ['sessionId', true], ['sourceDiff', false]]);
-    const answer = await this.rpc<GenActRaw>('live.recordCompilation', { authorId: params.authorId, compilationId: params.compilationId, newWasmHash: params.newWasmHash, sessionId: params.sessionId, sourceDiff: params.sourceDiff });
+  async liveRecordCompilation(params: { authorId?: string; compilationId: string; language?: string; newWasm?: string; newWasmHash?: string; patches?: Record<string, unknown>; sessionId: string; source?: string; sourceDiff?: string; sourceFile?: string }): Promise<GenActAnswer> {
+    genCheckBody('live.recordCompilation', params, [['authorId', false], ['compilationId', true], ['language', false], ['newWasm', false], ['newWasmHash', false], ['patches', false], ['sessionId', true], ['source', false], ['sourceDiff', false], ['sourceFile', false]]);
+    const answer = await this.rpc<GenActRaw>('live.recordCompilation', { authorId: params.authorId, compilationId: params.compilationId, language: params.language, newWasm: params.newWasm, newWasmHash: params.newWasmHash, patches: params.patches, sessionId: params.sessionId, source: params.source, sourceDiff: params.sourceDiff, sourceFile: params.sourceFile });
     return {
       governed: genDeclared('POST /v4/acts/{subsystem}/{action}', 'governed', answer.governed),
       intentId: genDeclared('POST /v4/acts/{subsystem}/{action}', 'intentId', answer.intentId),
