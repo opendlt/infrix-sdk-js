@@ -495,6 +495,11 @@ export class GenRpcReads extends SubClient {
     return this.rpc<T>('session.revoke', params);
   }
 
+  /** Call shadow.callKey. */
+  shadowCallKey<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
+    return this.rpc<T>('shadow.callKey', params);
+  }
+
   /** Call shadow.getPrivateState. */
   shadowGetPrivateState<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
     return this.rpc<T>('shadow.getPrivateState', params);
