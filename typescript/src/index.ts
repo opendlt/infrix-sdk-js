@@ -99,6 +99,9 @@ export type {
 // The evidence id of an intent: the evidence routes take the id of a bundle (`ev-<intentId>`), not the
 // id of the intent. The rule for an intent with several bundles is documented on the function.
 export { evidenceIdForIntent, canonicalEvidenceId } from './evidenceId';
+// a private contract call's caller side: seal to the node's shadow.callKey, open the sealed return (infrix-core 2c-28fe)
+export { sealCall, openReturn, openSealedCall, sealReturn, callContractKey } from './sealedCall';
+export type { CallKey, CallEnvelope, ReturnEnvelope, SealedCall } from './sealedCall';
 export type { IntentEvidenceReader } from './evidenceId';
 
 export { withGoldenApp } from './golden/escrow';
