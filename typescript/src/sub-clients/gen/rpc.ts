@@ -65,6 +65,16 @@ export class GenRpcReads extends SubClient {
     return this.rpc<T>('awareness.valueOutflow', params);
   }
 
+  /** Call cinema.operational. */
+  cinemaOperational<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
+    return this.rpc<T>('cinema.operational', params);
+  }
+
+  /** Call cinema.replay. */
+  cinemaReplay<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
+    return this.rpc<T>('cinema.replay', params);
+  }
+
   /** Call cinema.sessions. */
   cinemaSessions<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
     return this.rpc<T>('cinema.sessions', params);
@@ -93,6 +103,11 @@ export class GenRpcReads extends SubClient {
   /** Call debug.explainDrift. */
   debugExplainDrift<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
     return this.rpc<T>('debug.explainDrift', params);
+  }
+
+  /** Call debug.peerFamilyNarratives. */
+  debugPeerFamilyNarratives<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
+    return this.rpc<T>('debug.peerFamilyNarratives', params);
   }
 
   /** Call debug.policyDenial. */
@@ -370,9 +385,24 @@ export class GenRpcReads extends SubClient {
     return this.rpc<T>('shadow.getPublicState', params);
   }
 
+  /** Call shadow.validation. */
+  shadowValidation<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
+    return this.rpc<T>('shadow.validation', params);
+  }
+
+  /** Call shadow.vault. */
+  shadowVault<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
+    return this.rpc<T>('shadow.vault', params);
+  }
+
   /** Call shadow.verifyProof. */
   shadowVerifyProof<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
     return this.rpc<T>('shadow.verifyProof', params);
+  }
+
+  /** Call shadow.verifyZKProof. */
+  shadowVerifyZkproof<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
+    return this.rpc<T>('shadow.verifyZKProof', params);
   }
 
   /** Call shapeshift.metrics. */
