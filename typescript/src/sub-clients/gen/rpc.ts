@@ -65,6 +65,16 @@ export class GenRpcReads extends SubClient {
     return this.rpc<T>('awareness.valueOutflow', params);
   }
 
+  /** Call cinema.operational. */
+  cinemaOperational<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
+    return this.rpc<T>('cinema.operational', params);
+  }
+
+  /** Call cinema.replay. */
+  cinemaReplay<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
+    return this.rpc<T>('cinema.replay', params);
+  }
+
   /** Call cinema.sessions. */
   cinemaSessions<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
     return this.rpc<T>('cinema.sessions', params);
@@ -85,6 +95,11 @@ export class GenRpcReads extends SubClient {
     return this.rpc<T>('compliance.listProfiles', params);
   }
 
+  /** Call compliance.registerProfile. */
+  complianceRegisterProfile<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
+    return this.rpc<T>('compliance.registerProfile', params);
+  }
+
   /** Call debug.explain. */
   debugExplain<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
     return this.rpc<T>('debug.explain', params);
@@ -93,6 +108,11 @@ export class GenRpcReads extends SubClient {
   /** Call debug.explainDrift. */
   debugExplainDrift<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
     return this.rpc<T>('debug.explainDrift', params);
+  }
+
+  /** Call debug.peerFamilyNarratives. */
+  debugPeerFamilyNarratives<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
+    return this.rpc<T>('debug.peerFamilyNarratives', params);
   }
 
   /** Call debug.policyDenial. */
@@ -110,9 +130,19 @@ export class GenRpcReads extends SubClient {
     return this.rpc<T>('events.dispatchHistory', params);
   }
 
+  /** Call events.subscribe. */
+  eventsSubscribe<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
+    return this.rpc<T>('events.subscribe', params);
+  }
+
   /** Call events.subscriptions. */
   eventsSubscriptions<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
     return this.rpc<T>('events.subscriptions', params);
+  }
+
+  /** Call events.unsubscribe. */
+  eventsUnsubscribe<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
+    return this.rpc<T>('events.unsubscribe', params);
   }
 
   /** Call explorer.contracts. */
@@ -140,6 +170,11 @@ export class GenRpcReads extends SubClient {
     return this.rpc<T>('feed.list', params);
   }
 
+  /** Call feed.setPrice. */
+  feedSetPrice<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
+    return this.rpc<T>('feed.setPrice', params);
+  }
+
   /** Call genome.getHealth. */
   genomeGetHealth<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
     return this.rpc<T>('genome.getHealth', params);
@@ -153,6 +188,16 @@ export class GenRpcReads extends SubClient {
   /** Call genome.listVersions. */
   genomeListVersions<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
     return this.rpc<T>('genome.listVersions', params);
+  }
+
+  /** Call genome.quarantine. */
+  genomeQuarantine<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
+    return this.rpc<T>('genome.quarantine', params);
+  }
+
+  /** Call genome.register. */
+  genomeRegister<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
+    return this.rpc<T>('genome.register', params);
   }
 
   /** Call ghost.call. */
@@ -175,6 +220,11 @@ export class GenRpcReads extends SubClient {
     return this.rpc<T>('immune.alerts', params);
   }
 
+  /** Call immune.configure. */
+  immuneConfigure<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
+    return this.rpc<T>('immune.configure', params);
+  }
+
   /** Call immune.fingerprint. */
   immuneFingerprint<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
     return this.rpc<T>('immune.fingerprint', params);
@@ -190,9 +240,24 @@ export class GenRpcReads extends SubClient {
     return this.rpc<T>('immune.forensicReports', params);
   }
 
+  /** Call immune.freeze. */
+  immuneFreeze<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
+    return this.rpc<T>('immune.freeze', params);
+  }
+
   /** Call immune.list. */
   immuneList<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
     return this.rpc<T>('immune.list', params);
+  }
+
+  /** Call immune.pause. */
+  immunePause<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
+    return this.rpc<T>('immune.pause', params);
+  }
+
+  /** Call immune.quarantine. */
+  immuneQuarantine<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
+    return this.rpc<T>('immune.quarantine', params);
   }
 
   /** Call immune.quarantineList. */
@@ -205,9 +270,24 @@ export class GenRpcReads extends SubClient {
     return this.rpc<T>('immune.quarantineStatus', params);
   }
 
+  /** Call immune.registerDependency. */
+  immuneRegisterDependency<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
+    return this.rpc<T>('immune.registerDependency', params);
+  }
+
+  /** Call immune.resume. */
+  immuneResume<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
+    return this.rpc<T>('immune.resume', params);
+  }
+
   /** Call immune.status. */
   immuneStatus<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
     return this.rpc<T>('immune.status', params);
+  }
+
+  /** Call immune.unquarantine. */
+  immuneUnquarantine<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
+    return this.rpc<T>('immune.unquarantine', params);
   }
 
   /** Call immune.violations. */
@@ -280,6 +360,16 @@ export class GenRpcReads extends SubClient {
     return this.rpc<T>('l0.stateRoot', params);
   }
 
+  /** Call live.createSession. */
+  liveCreateSession<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
+    return this.rpc<T>('live.createSession', params);
+  }
+
+  /** Call live.destroySession. */
+  liveDestroySession<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
+    return this.rpc<T>('live.destroySession', params);
+  }
+
   /** Call live.getSession. */
   liveGetSession<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
     return this.rpc<T>('live.getSession', params);
@@ -288,6 +378,11 @@ export class GenRpcReads extends SubClient {
   /** Call live.listSessions. */
   liveListSessions<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
     return this.rpc<T>('live.listSessions', params);
+  }
+
+  /** Call live.recordCompilation. */
+  liveRecordCompilation<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
+    return this.rpc<T>('live.recordCompilation', params);
   }
 
   /** Call mission.getAlerts. */
@@ -300,9 +395,44 @@ export class GenRpcReads extends SubClient {
     return this.rpc<T>('mission.getSnapshot', params);
   }
 
+  /** Call playground.close. */
+  playgroundClose<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
+    return this.rpc<T>('playground.close', params);
+  }
+
+  /** Call playground.create. */
+  playgroundCreate<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
+    return this.rpc<T>('playground.create', params);
+  }
+
+  /** Call playground.intentPreview. */
+  playgroundIntentPreview<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
+    return this.rpc<T>('playground.intentPreview', params);
+  }
+
+  /** Call playground.interact. */
+  playgroundInteract<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
+    return this.rpc<T>('playground.interact', params);
+  }
+
+  /** Call playground.interactGoverned. */
+  playgroundInteractGoverned<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
+    return this.rpc<T>('playground.interactGoverned', params);
+  }
+
   /** Call playground.list. */
   playgroundList<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
     return this.rpc<T>('playground.list', params);
+  }
+
+  /** Call playground.simulateApproval. */
+  playgroundSimulateApproval<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
+    return this.rpc<T>('playground.simulateApproval', params);
+  }
+
+  /** Call playground.simulatePolicy. */
+  playgroundSimulatePolicy<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
+    return this.rpc<T>('playground.simulatePolicy', params);
   }
 
   /** Call protocol.process. */
@@ -335,9 +465,19 @@ export class GenRpcReads extends SubClient {
     return this.rpc<T>('rewind.listRevertable', params);
   }
 
+  /** Call rewind.request. */
+  rewindRequest<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
+    return this.rpc<T>('rewind.request', params);
+  }
+
   /** Call rewind.status. */
   rewindStatus<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
     return this.rpc<T>('rewind.status', params);
+  }
+
+  /** Call scheduler.cancel. */
+  schedulerCancel<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
+    return this.rpc<T>('scheduler.cancel', params);
   }
 
   /** Call scheduler.list. */
@@ -370,14 +510,34 @@ export class GenRpcReads extends SubClient {
     return this.rpc<T>('shadow.getPublicState', params);
   }
 
+  /** Call shadow.validation. */
+  shadowValidation<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
+    return this.rpc<T>('shadow.validation', params);
+  }
+
+  /** Call shadow.vault. */
+  shadowVault<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
+    return this.rpc<T>('shadow.vault', params);
+  }
+
   /** Call shadow.verifyProof. */
   shadowVerifyProof<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
     return this.rpc<T>('shadow.verifyProof', params);
   }
 
+  /** Call shadow.verifyZKProof. */
+  shadowVerifyZkproof<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
+    return this.rpc<T>('shadow.verifyZKProof', params);
+  }
+
   /** Call shapeshift.metrics. */
   shapeshiftMetrics<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
     return this.rpc<T>('shapeshift.metrics', params);
+  }
+
+  /** Call shapeshift.register. */
+  shapeshiftRegister<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
+    return this.rpc<T>('shapeshift.register', params);
   }
 
   /** Call state.getProof. */
@@ -410,6 +570,11 @@ export class GenRpcReads extends SubClient {
     return this.rpc<T>('temporal.callCount', params);
   }
 
+  /** Call temporal.cancelSchedule. */
+  temporalCancelSchedule<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
+    return this.rpc<T>('temporal.cancelSchedule', params);
+  }
+
   /** Call temporal.consensusTime. */
   temporalConsensusTime<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
     return this.rpc<T>('temporal.consensusTime', params);
@@ -428,6 +593,16 @@ export class GenRpcReads extends SubClient {
   /** Call temporal.presence. */
   temporalPresence<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
     return this.rpc<T>('temporal.presence', params);
+  }
+
+  /** Call temporal.schedule. */
+  temporalSchedule<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
+    return this.rpc<T>('temporal.schedule', params);
+  }
+
+  /** Call temporal.scheduleRecurring. */
+  temporalScheduleRecurring<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
+    return this.rpc<T>('temporal.scheduleRecurring', params);
   }
 
   /** Call temporal.stateAtBlock. */
@@ -458,6 +633,21 @@ export class GenRpcReads extends SubClient {
   /** Call wallet.listSponsors. */
   walletListSponsors<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
     return this.rpc<T>('wallet.listSponsors', params);
+  }
+
+  /** Call workflow.advance. */
+  workflowAdvance<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
+    return this.rpc<T>('workflow.advance', params);
+  }
+
+  /** Call workflow.create. */
+  workflowCreate<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
+    return this.rpc<T>('workflow.create', params);
+  }
+
+  /** Call workflow.register. */
+  workflowRegister<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
+    return this.rpc<T>('workflow.register', params);
   }
 
   /** Call workflow.status. */
