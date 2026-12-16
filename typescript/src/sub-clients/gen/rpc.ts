@@ -545,6 +545,16 @@ export class GenRpcReads extends SubClient {
     return this.rpc<T>('shapeshift.register', params);
   }
 
+  /** Call state.anchorChain. */
+  stateAnchorChain<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
+    return this.rpc<T>('state.anchorChain', params);
+  }
+
+  /** Call state.diff. */
+  stateDiff<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
+    return this.rpc<T>('state.diff', params);
+  }
+
   /** Call state.getProof. */
   stateGetProof<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
     return this.rpc<T>('state.getProof', params);
@@ -553,6 +563,21 @@ export class GenRpcReads extends SubClient {
   /** Call state.getRoot. */
   stateGetRoot<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
     return this.rpc<T>('state.getRoot', params);
+  }
+
+  /** Call state.preview. */
+  statePreview<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
+    return this.rpc<T>('state.preview', params);
+  }
+
+  /** Call state.proveKeys. */
+  stateProveKeys<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
+    return this.rpc<T>('state.proveKeys', params);
+  }
+
+  /** Call state.verifyProof. */
+  stateVerifyProof<T = unknown>(params: GenRpcExtraParams = {}): Promise<T> {
+    return this.rpc<T>('state.verifyProof', params);
   }
 
   /** Call stateMirror.status. */
