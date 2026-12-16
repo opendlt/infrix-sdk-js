@@ -23,8 +23,8 @@ export class RpcSubClient extends SubClient {
   }
 
   /** Read one anchor (JSON-RPC anchor.get). */
-  anchorGet<T = unknown>(params: { id: string } & RpcExtraParams): Promise<T> {
-    return this.rpc<T>('anchor.get', { ...params, id: params.id });
+  anchorGet<T = unknown>(params: { anchorId: string } & RpcExtraParams): Promise<T> {
+    return this.rpc<T>('anchor.get', { ...params, anchorId: params.anchorId });
   }
 
   /** Trigger an anchor now (JSON-RPC anchor.manual). */
@@ -33,8 +33,8 @@ export class RpcSubClient extends SubClient {
   }
 
   /** Read one approval (JSON-RPC approval.get). */
-  approvalGet<T = unknown>(params: { id: string } & RpcExtraParams): Promise<T> {
-    return this.rpc<T>('approval.get', { ...params, id: params.id });
+  approvalGet<T = unknown>(params: { approvalId: string } & RpcExtraParams): Promise<T> {
+    return this.rpc<T>('approval.get', { ...params, approvalId: params.approvalId });
   }
 
   /** Verify an approval (give the approval in `params`) (JSON-RPC approval.verify). */
@@ -73,28 +73,28 @@ export class RpcSubClient extends SubClient {
   }
 
   /** Cast a ballot on a committee motion (JSON-RPC committee.castBallot). */
-  committeeCastBallot<T = unknown>(params: { id: string; motionId: string } & RpcExtraParams): Promise<T> {
-    return this.rpc<T>('committee.castBallot', { ...params, id: params.id, motionId: params.motionId });
+  committeeCastBallot<T = unknown>(params: { committeeId: string; motionId: string } & RpcExtraParams): Promise<T> {
+    return this.rpc<T>('committee.castBallot', { ...params, committeeId: params.committeeId, motionId: params.motionId });
   }
 
   /** Read a committee's motions (JSON-RPC committee.get). */
-  committeeGet<T = unknown>(params: { id: string } & RpcExtraParams): Promise<T> {
-    return this.rpc<T>('committee.get', { ...params, id: params.id });
+  committeeGet<T = unknown>(params: { committeeId: string } & RpcExtraParams): Promise<T> {
+    return this.rpc<T>('committee.get', { ...params, committeeId: params.committeeId });
   }
 
   /** List a committee's motions (JSON-RPC committee.list). */
-  committeeList<T = unknown>(params: { id: string } & RpcExtraParams): Promise<T> {
-    return this.rpc<T>('committee.list', { ...params, id: params.id });
+  committeeList<T = unknown>(params: { committeeId: string } & RpcExtraParams): Promise<T> {
+    return this.rpc<T>('committee.list', { ...params, committeeId: params.committeeId });
   }
 
   /** Open a motion before a committee (JSON-RPC committee.openMotion). */
-  committeeOpenMotion<T = unknown>(params: { id: string } & RpcExtraParams): Promise<T> {
-    return this.rpc<T>('committee.openMotion', { ...params, id: params.id });
+  committeeOpenMotion<T = unknown>(params: { committeeId: string } & RpcExtraParams): Promise<T> {
+    return this.rpc<T>('committee.openMotion', { ...params, committeeId: params.committeeId });
   }
 
   /** Resolve a committee motion (JSON-RPC committee.resolve). */
-  committeeResolve<T = unknown>(params: { id: string; motionId: string } & RpcExtraParams): Promise<T> {
-    return this.rpc<T>('committee.resolve', { ...params, id: params.id, motionId: params.motionId });
+  committeeResolve<T = unknown>(params: { committeeId: string; motionId: string } & RpcExtraParams): Promise<T> {
+    return this.rpc<T>('committee.resolve', { ...params, committeeId: params.committeeId, motionId: params.motionId });
   }
 
   /** Simulate a contract call without committing state (JSON-RPC contract.simulate). */
@@ -113,8 +113,8 @@ export class RpcSubClient extends SubClient {
   }
 
   /** Read one dispute (JSON-RPC dispute.get). */
-  disputeGet<T = unknown>(params: { id: string } & RpcExtraParams): Promise<T> {
-    return this.rpc<T>('dispute.get', { ...params, id: params.id });
+  disputeGet<T = unknown>(params: { disputeId: string } & RpcExtraParams): Promise<T> {
+    return this.rpc<T>('dispute.get', { ...params, disputeId: params.disputeId });
   }
 
   /** List disputes (JSON-RPC dispute.list). */
@@ -128,18 +128,18 @@ export class RpcSubClient extends SubClient {
   }
 
   /** Sign a dispute resolution (JSON-RPC dispute.resolve). */
-  disputeResolve<T = unknown>(params: { id: string } & RpcExtraParams): Promise<T> {
-    return this.rpc<T>('dispute.resolve', { ...params, id: params.id });
+  disputeResolve<T = unknown>(params: { disputeId: string } & RpcExtraParams): Promise<T> {
+    return this.rpc<T>('dispute.resolve', { ...params, disputeId: params.disputeId });
   }
 
   /** Route a dispute case (JSON-RPC dispute.routeCase). */
-  disputeRouteCase<T = unknown>(params: { id: string } & RpcExtraParams): Promise<T> {
-    return this.rpc<T>('dispute.routeCase', { ...params, id: params.id });
+  disputeRouteCase<T = unknown>(params: { disputeId: string } & RpcExtraParams): Promise<T> {
+    return this.rpc<T>('dispute.routeCase', { ...params, disputeId: params.disputeId });
   }
 
   /** Execute an emergency case (JSON-RPC emergency.execute). */
-  emergencyExecute<T = unknown>(params: { id: string } & RpcExtraParams): Promise<T> {
-    return this.rpc<T>('emergency.execute', { ...params, id: params.id });
+  emergencyExecute<T = unknown>(params: { caseId: string } & RpcExtraParams): Promise<T> {
+    return this.rpc<T>('emergency.execute', { ...params, caseId: params.caseId });
   }
 
   /** Read emergency cases (filters in `params`) (JSON-RPC emergency.get). */
@@ -158,23 +158,23 @@ export class RpcSubClient extends SubClient {
   }
 
   /** Sign an emergency case (JSON-RPC emergency.sign). */
-  emergencySign<T = unknown>(params: { id: string } & RpcExtraParams): Promise<T> {
-    return this.rpc<T>('emergency.sign', { ...params, id: params.id });
+  emergencySign<T = unknown>(params: { caseId: string } & RpcExtraParams): Promise<T> {
+    return this.rpc<T>('emergency.sign', { ...params, caseId: params.caseId });
   }
 
   /** Fund an escrow (JSON-RPC escrow.fund). */
-  escrowFund<T = unknown>(params: { id: string } & RpcExtraParams): Promise<T> {
-    return this.rpc<T>('escrow.fund', { ...params, id: params.id });
+  escrowFund<T = unknown>(params: { escrowId: string } & RpcExtraParams): Promise<T> {
+    return this.rpc<T>('escrow.fund', { ...params, escrowId: params.escrowId });
   }
 
   /** Refund an escrow (JSON-RPC escrow.refund). */
-  escrowRefund<T = unknown>(params: { id: string } & RpcExtraParams): Promise<T> {
-    return this.rpc<T>('escrow.refund', { ...params, id: params.id });
+  escrowRefund<T = unknown>(params: { escrowId: string } & RpcExtraParams): Promise<T> {
+    return this.rpc<T>('escrow.refund', { ...params, escrowId: params.escrowId });
   }
 
   /** Read a contract's event history (JSON-RPC events.history). */
-  eventsHistory<T = unknown>(params: { addr: string } & RpcExtraParams): Promise<T> {
-    return this.rpc<T>('events.history', { ...params, addr: params.addr });
+  eventsHistory<T = unknown>(params: { contract: string } & RpcExtraParams): Promise<T> {
+    return this.rpc<T>('events.history', { ...params, contract: params.contract });
   }
 
   /** List evidence records (JSON-RPC evidence.list). */
@@ -208,13 +208,13 @@ export class RpcSubClient extends SubClient {
   }
 
   /** Withdraw a parked intent (JSON-RPC intent.cancel). */
-  intentCancel<T = unknown>(params: { id: string } & RpcExtraParams): Promise<T> {
-    return this.rpc<T>('intent.cancel', { ...params, id: params.id });
+  intentCancel<T = unknown>(params: { intentId: string } & RpcExtraParams): Promise<T> {
+    return this.rpc<T>('intent.cancel', { ...params, intentId: params.intentId });
   }
 
   /** Read one intent (JSON-RPC intent.get). */
-  intentGet<T = unknown>(params: { id: string } & RpcExtraParams): Promise<T> {
-    return this.rpc<T>('intent.get', { ...params, id: params.id });
+  intentGet<T = unknown>(params: { intentId: string } & RpcExtraParams): Promise<T> {
+    return this.rpc<T>('intent.get', { ...params, intentId: params.intentId });
   }
 
   /** Read the status of an intent (JSON-RPC intent.status). */
@@ -258,8 +258,8 @@ export class RpcSubClient extends SubClient {
   }
 
   /** Read the trace of a transaction (JSON-RPC mission.trace). */
-  missionTrace<T = unknown>(params: { tx_hash: string } & RpcExtraParams): Promise<T> {
-    return this.rpc<T>('mission.trace', { ...params, tx_hash: params.tx_hash });
+  missionTrace<T = unknown>(params: { txHash: string } & RpcExtraParams): Promise<T> {
+    return this.rpc<T>('mission.trace', { ...params, txHash: params.txHash });
   }
 
   /** Read the chain identifier (JSON-RPC network.chainId). */
@@ -273,8 +273,8 @@ export class RpcSubClient extends SubClient {
   }
 
   /** Transition a governed object (JSON-RPC object.transition). */
-  objectTransition<T = unknown>(params: { type: string; id: string } & RpcExtraParams): Promise<T> {
-    return this.rpc<T>('object.transition', { ...params, type: params.type, id: params.id });
+  objectTransition<T = unknown>(params: { type: string; objectId: string } & RpcExtraParams): Promise<T> {
+    return this.rpc<T>('object.transition', { ...params, type: params.type, objectId: params.objectId });
   }
 
   /** Bind a policy (binding in `params`) (JSON-RPC policy.bind). */
@@ -343,8 +343,8 @@ export class RpcSubClient extends SubClient {
   }
 
   /** Read a trust profile's history (JSON-RPC trust.history). */
-  trustHistory<T = unknown>(params: { id: string } & RpcExtraParams): Promise<T> {
-    return this.rpc<T>('trust.history', { ...params, id: params.id });
+  trustHistory<T = unknown>(params: { profileId: string } & RpcExtraParams): Promise<T> {
+    return this.rpc<T>('trust.history', { ...params, profileId: params.profileId });
   }
 
   /** Read one transaction (JSON-RPC tx.get). */

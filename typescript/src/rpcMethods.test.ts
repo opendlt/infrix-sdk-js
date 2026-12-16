@@ -38,9 +38,10 @@ const client = () => new InfrixClient('http://node.test', identity);
 test('committeeGet posts committee.get with its identifier and the disclosure context', async () => {
   const posted: Posted[] = [];
   node(posted, { committeeId: 'committee-1', motions: [], total: 0 });
-  const got = await withNode(() => client().jsonrpc.committeeGet<{ committeeId: string }>({ id: 'committee-1' }));
+  const got = await withNode(() => client().jsonrpc.committeeGet<{ committeeId: string }>({ committeeId: 'committee-1' }));
   assert.equal(posted[0].method, 'committee.get');
-  assert.equal(posted[0].params.id, 'committee-1');
+  assert.equal(posted[0].params.committeeId, 'committee-1');
+  assert.equal(posted[0].params.id, undefined);
   assert.equal(posted[0].params.actor, 'acc://myco.acme');
   assert.deepEqual(got, { committeeId: 'committee-1', motions: [], total: 0 });
 });
@@ -76,8 +77,9 @@ test('every method posts the JSON-RPC method it is named for', async () => {
   assert.ok(names.length >= 60, `expected the full method set, found ${names.length}`);
   const rpc = client().jsonrpc as unknown as Record<string, (p: Record<string, unknown>) => Promise<unknown>>;
   const everything = {
-    id: 'i', motionId: 'm', startId: 's', contract: 'c', function: 'f', caller: 'a', addr: 'x', intentId: 'n',
-    planHash: 'h', goalType: 'g', actor: 'acc://myco.acme', tx_hash: 't', txHash: 't', type: 'ty', ruleId: 'r', identity: 'u',
+    anchorId: 'an', approvalId: 'ap', committeeId: 'cm', disputeId: 'd', caseId: 'cs', escrowId: 'e', objectId: 'o', profileId: 'p',
+    motionId: 'm', startId: 's', contract: 'c', function: 'f', caller: 'a', intentId: 'n',
+    planHash: 'h', goalType: 'g', actor: 'acc://myco.acme', txHash: 't', type: 'ty', ruleId: 'r', identity: 'u',
   };
   const seen = new Set<string>();
   for (const name of names) {
