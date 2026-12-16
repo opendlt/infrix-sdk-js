@@ -99,6 +99,9 @@ export type {
 // The evidence id of an intent: the evidence routes take the id of a bundle (`ev-<intentId>`), not the
 // id of the intent. The rule for an intent with several bundles is documented on the function.
 export { evidenceIdForIntent, canonicalEvidenceId } from './evidenceId';
+// a private contract call's caller side: seal to the node's shadow.callKey, open the sealed return (infrix-core 2c-28fe)
+export { sealCall, openReturn, openSealedCall, sealReturn, callContractKey } from './sealedCall';
+export type { CallKey, CallEnvelope, ReturnEnvelope, SealedCall } from './sealedCall';
 export type { IntentEvidenceReader } from './evidenceId';
 
 export { withGoldenApp } from './golden/escrow';
@@ -968,37 +971,43 @@ export class SwarmClient {
 
   /** Write a channel value. */
   async channelSet(swarmId: string, key: string, value: string): Promise<void> {
-    await this.rpc<void>('swarm.channel.set', { swarm_id: swarmId, key, value });
+    await this.rpc<void>('swarm.channel.set', { swarmId, key, value });
   }
 
   /** Execute a coordinated action. */
   async coordinate(swarmId: string, action: string, args: Record<string, unknown> = {}): Promise<SwarmCoordinateResult> {
-    return this.rpc<SwarmCoordinateResult>('swarm.coordinate', { swarm_id: swarmId, action, args });
+    return this.rpc<SwarmCoordinateResult>('swarm.coordinate', { swarmId, action, args });
   }
 
-  /** Add a member to the swarm. */
-  async addMember(swarmId: string, address: string, alias: string, role?: string): Promise<void> {
-    await this.rpc<void>('swarm.add_member', { swarm_id: swarmId, address, alias, role });
+  /**
+   * Add a member to the swarm: the governed SWARM_JOIN (POST /v4/swarms/{id}/members). The answer's status is `joined`, or
+   * `awaiting_approval` when the join is parked for approval and the roster is unchanged.
+   */
+  async addMember(swarmId: string, address: string, alias: string, role?: string): Promise<{ status: string; swarmId: string; alias: string; intentId: string; governed: boolean }> {
+    return this.rpc<{ status: string; swarmId: string; alias: string; intentId: string; governed: boolean }>('swarm.addMember', { swarmId, address, alias, role });
   }
 
-  /** Remove a member from the swarm. */
-  async removeMember(swarmId: string, alias: string): Promise<void> {
-    await this.rpc<void>('swarm.remove_member', { swarm_id: swarmId, alias });
+  /**
+   * Remove a member from the swarm: the swarm authority's governed removeMember act (POST /v4/swarms/{id}/members/remove). The answer's
+   * status is `removed`, or `awaiting_approval` when the removal is parked for approval and the member is still in the swarm.
+   */
+  async removeMember(swarmId: string, alias: string): Promise<{ status: string; swarmId: string; alias: string; intentId: string; governed: boolean }> {
+    return this.rpc<{ status: string; swarmId: string; alias: string; intentId: string; governed: boolean }>('swarm.removeMember', { swarmId, alias });
   }
 
   /** Resume a swarm from collective immune state. */
   async resume(swarmId: string): Promise<void> {
-    await this.rpc<void>('swarm.resume', { swarm_id: swarmId });
+    await this.rpc<void>('swarm.resume', { swarmId });
   }
 
   /** Dissolve a swarm. */
   async dissolve(swarmId: string): Promise<void> {
-    await this.rpc<void>('swarm.dissolve', { swarm_id: swarmId });
+    await this.rpc<void>('swarm.dissolve', { swarmId });
   }
 
   /** Submit an upgrade proposal. */
   async upgrade(swarmId: string, proposal: Record<string, unknown>): Promise<SwarmUpgradeResult> {
-    return this.rpc<SwarmUpgradeResult>('swarm.upgrade', { swarm_id: swarmId, ...proposal });
+    return this.rpc<SwarmUpgradeResult>('swarm.upgrade', { swarmId, ...proposal });
   }
 }
 
