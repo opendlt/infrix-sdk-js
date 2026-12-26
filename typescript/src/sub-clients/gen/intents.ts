@@ -380,8 +380,14 @@ export class IntentsWrites extends SubClient {
 
   /** Send POST /v4/intents. */
   async root(body: IntentsWriteRootBody): Promise<IntentsWriteRootAnswer> {
-    genCheckBody('POST /v4/intents', body, [['actor', true], ['authority', false], ['autoApprove', false], ['code', false], ['constraints', false], ['customParams', false], ['customType', false], ['deadline', false], ['expiresAt', false], ['goalType', true], ['keyPageRef', false], ['maxGas', false], ['metadata', false], ['preferences', false], ['preview', false], ['priority', false], ['purpose', false], ['rawInput', false], ['signature', false], ['signatureAlgorithm', false], ['signatureTimestamp', false], ['signerPublicKey', false], ['signerVersion', false], ['sourceAssets', false], ['targetAssets', false], ['targetState', false], ['userAddress', false], ['via', false], ['workflowInstance', false]]);
-    const r = await this.rest<Partial<IntentsWriteRootAnswer>>('POST', '/v4/intents', { actor: body.actor, authority: body.authority, autoApprove: body.autoApprove, code: body.code, constraints: body.constraints, customParams: body.customParams, customType: body.customType, deadline: body.deadline, expiresAt: body.expiresAt, goalType: body.goalType, keyPageRef: body.keyPageRef, maxGas: body.maxGas, metadata: body.metadata, preferences: body.preferences, preview: body.preview, priority: body.priority, purpose: body.purpose, rawInput: body.rawInput, signature: body.signature, signatureAlgorithm: body.signatureAlgorithm, signatureTimestamp: body.signatureTimestamp, signerPublicKey: body.signerPublicKey, signerVersion: body.signerVersion, sourceAssets: body.sourceAssets, targetAssets: body.targetAssets, targetState: body.targetState, userAddress: body.userAddress, via: body.via, workflowInstance: body.workflowInstance });
+    genCheckBody('POST /v4/intents', body, [['actor', true], ['authority', false], ['autoApprove', false], ['code', false], ['constraints', false], ['customParams', false], ['customType', false], ['deadline', false],
+      ['expiresAt', false], ['goalType', true], ['keyPageRef', false], ['maxGas', false], ['metadata', false], ['preferences', false], ['preview', false], ['priority', false],
+      ['purpose', false], ['rawInput', false], ['signature', false], ['signatureAlgorithm', false], ['signatureTimestamp', false], ['signerPublicKey', false], ['signerVersion', false], ['sourceAssets', false],
+      ['targetAssets', false], ['targetState', false], ['userAddress', false], ['via', false], ['workflowInstance', false]]);
+    const r = await this.rest<Partial<IntentsWriteRootAnswer>>('POST', '/v4/intents', { actor: body.actor, authority: body.authority, autoApprove: body.autoApprove, code: body.code, constraints: body.constraints, customParams: body.customParams, customType: body.customType, deadline: body.deadline,
+      expiresAt: body.expiresAt, goalType: body.goalType, keyPageRef: body.keyPageRef, maxGas: body.maxGas, metadata: body.metadata, preferences: body.preferences, preview: body.preview, priority: body.priority,
+      purpose: body.purpose, rawInput: body.rawInput, signature: body.signature, signatureAlgorithm: body.signatureAlgorithm, signatureTimestamp: body.signatureTimestamp, signerPublicKey: body.signerPublicKey, signerVersion: body.signerVersion, sourceAssets: body.sourceAssets,
+      targetAssets: body.targetAssets, targetState: body.targetState, userAddress: body.userAddress, via: body.via, workflowInstance: body.workflowInstance });
     return {
       intent: genDeclared('POST /v4/intents', 'intent', r.intent),
     };
@@ -389,8 +395,12 @@ export class IntentsWrites extends SubClient {
 
   /** Send POST /v4/intents/approve. */
   async approve(body: IntentsWriteApproveBody): Promise<IntentsWriteApproveAnswer> {
-    genCheckBody('POST /v4/intents/approve', body, [['governanceSignature', false], ['governanceTransaction', false], ['identity', true], ['intentId', false], ['keyPageRef', false], ['planHash', true], ['rationale', false], ['role', false], ['signature', false], ['signatureAlgorithm', false], ['signaturePayload', false], ['signatureTimestamp', false], ['signerPublicKey', false], ['signerVersion', false], ['stageId', true], ['targetId', false], ['targetType', false]]);
-    const r = await this.rest<Partial<IntentsWriteApproveAnswer>>('POST', '/v4/intents/approve', { governanceSignature: body.governanceSignature, governanceTransaction: body.governanceTransaction, identity: body.identity, intentId: body.intentId, keyPageRef: body.keyPageRef, planHash: body.planHash, rationale: body.rationale, role: body.role, signature: body.signature, signatureAlgorithm: body.signatureAlgorithm, signaturePayload: body.signaturePayload, signatureTimestamp: body.signatureTimestamp, signerPublicKey: body.signerPublicKey, signerVersion: body.signerVersion, stageId: body.stageId, targetId: body.targetId, targetType: body.targetType });
+    genCheckBody('POST /v4/intents/approve', body, [['governanceSignature', false], ['governanceTransaction', false], ['identity', true], ['intentId', false], ['keyPageRef', false], ['planHash', true], ['rationale', false], ['role', false],
+      ['signature', false], ['signatureAlgorithm', false], ['signaturePayload', false], ['signatureTimestamp', false], ['signerPublicKey', false], ['signerVersion', false], ['stageId', true], ['targetId', false],
+      ['targetType', false]]);
+    const r = await this.rest<Partial<IntentsWriteApproveAnswer>>('POST', '/v4/intents/approve', { governanceSignature: body.governanceSignature, governanceTransaction: body.governanceTransaction, identity: body.identity, intentId: body.intentId, keyPageRef: body.keyPageRef, planHash: body.planHash, rationale: body.rationale, role: body.role,
+      signature: body.signature, signatureAlgorithm: body.signatureAlgorithm, signaturePayload: body.signaturePayload, signatureTimestamp: body.signatureTimestamp, signerPublicKey: body.signerPublicKey, signerVersion: body.signerVersion, stageId: body.stageId, targetId: body.targetId,
+      targetType: body.targetType });
     return {
       approved: genDeclared('POST /v4/intents/approve', 'approved', r.approved),
       detail: genDeclared('POST /v4/intents/approve', 'detail', r.detail),
@@ -415,8 +425,12 @@ export class IntentsWrites extends SubClient {
   /** Send POST /v4/intents/{id}/approve. */
   async forIdApprove(id: string, body: IntentsWriteForIdApproveBody): Promise<IntentsWriteForIdApproveAnswer> {
     genPathValue('POST /v4/intents/{id}/approve', 'id', id, 'string');
-    genCheckBody('POST /v4/intents/{id}/approve', body, [['governanceSignature', false], ['governanceTransaction', false], ['identity', true], ['intentId', false], ['keyPageRef', false], ['planHash', true], ['rationale', false], ['role', false], ['signature', false], ['signatureAlgorithm', false], ['signaturePayload', false], ['signatureTimestamp', false], ['signerPublicKey', false], ['signerVersion', false], ['stageId', true], ['targetId', false], ['targetType', false]]);
-    const r = await this.rest<Partial<IntentsWriteForIdApproveAnswer>>('POST', `/v4/intents/${encodeURIComponent(id)}/approve`, { governanceSignature: body.governanceSignature, governanceTransaction: body.governanceTransaction, identity: body.identity, intentId: body.intentId, keyPageRef: body.keyPageRef, planHash: body.planHash, rationale: body.rationale, role: body.role, signature: body.signature, signatureAlgorithm: body.signatureAlgorithm, signaturePayload: body.signaturePayload, signatureTimestamp: body.signatureTimestamp, signerPublicKey: body.signerPublicKey, signerVersion: body.signerVersion, stageId: body.stageId, targetId: body.targetId, targetType: body.targetType });
+    genCheckBody('POST /v4/intents/{id}/approve', body, [['governanceSignature', false], ['governanceTransaction', false], ['identity', true], ['intentId', false], ['keyPageRef', false], ['planHash', true], ['rationale', false], ['role', false],
+      ['signature', false], ['signatureAlgorithm', false], ['signaturePayload', false], ['signatureTimestamp', false], ['signerPublicKey', false], ['signerVersion', false], ['stageId', true], ['targetId', false],
+      ['targetType', false]]);
+    const r = await this.rest<Partial<IntentsWriteForIdApproveAnswer>>('POST', `/v4/intents/${encodeURIComponent(id)}/approve`, { governanceSignature: body.governanceSignature, governanceTransaction: body.governanceTransaction, identity: body.identity, intentId: body.intentId, keyPageRef: body.keyPageRef, planHash: body.planHash, rationale: body.rationale, role: body.role,
+      signature: body.signature, signatureAlgorithm: body.signatureAlgorithm, signaturePayload: body.signaturePayload, signatureTimestamp: body.signatureTimestamp, signerPublicKey: body.signerPublicKey, signerVersion: body.signerVersion, stageId: body.stageId, targetId: body.targetId,
+      targetType: body.targetType });
     return {
       approved: genDeclared('POST /v4/intents/{id}/approve', 'approved', r.approved),
       detail: genDeclared('POST /v4/intents/{id}/approve', 'detail', r.detail),

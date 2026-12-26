@@ -34,7 +34,8 @@ export class PredicatesReads extends SubClient {
   /** Read POST /v4/predicates/verify. */
   async verify(body: PredicatesVerifyBody): Promise<PredicatesVerifyAnswer> {
     genCheckBody('POST /v4/predicates/verify', body, [['binding', false], ['challenge', false], ['circuitName', false], ['curve', false], ['domain', false], ['grantId', false], ['holderDid', false], ['holderPubKey', false], ['issuedAtBlock', false], ['nullifier', false], ['predicate', false], ['proof', false], ['publicInputs', false], ['purpose', false], ['version', false], ['vkHash', false]]);
-    const r = await this.rest<Partial<PredicatesVerifyAnswer>>('POST', '/v4/predicates/verify', { binding: body.binding, challenge: body.challenge, circuitName: body.circuitName, curve: body.curve, domain: body.domain, grantId: body.grantId, holderDid: body.holderDid, holderPubKey: body.holderPubKey, issuedAtBlock: body.issuedAtBlock, nullifier: body.nullifier, predicate: body.predicate, proof: body.proof, publicInputs: body.publicInputs, purpose: body.purpose, version: body.version, vkHash: body.vkHash });
+    const r = await this.rest<Partial<PredicatesVerifyAnswer>>('POST', '/v4/predicates/verify', { binding: body.binding, challenge: body.challenge, circuitName: body.circuitName, curve: body.curve, domain: body.domain, grantId: body.grantId, holderDid: body.holderDid, holderPubKey: body.holderPubKey,
+      issuedAtBlock: body.issuedAtBlock, nullifier: body.nullifier, predicate: body.predicate, proof: body.proof, publicInputs: body.publicInputs, purpose: body.purpose, version: body.version, vkHash: body.vkHash });
     return {
       valid: genDeclared('POST /v4/predicates/verify', 'valid', r.valid),
     };

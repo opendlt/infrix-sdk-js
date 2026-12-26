@@ -120,7 +120,8 @@ export class EscrowsWrites extends SubClient {
   async forIdFund(id: string, body: EscrowsWriteForIdFundBody): Promise<EscrowsWriteForIdFundAnswer> {
     genPathValue('POST /v4/escrows/{id}/fund', 'id', id, 'string');
     genCheckBody('POST /v4/escrows/{id}/fund', body, [['actor', true], ['amount', false], ['arbiter', false], ['asset', false], ['assetType', false], ['beneficiary', true], ['conditions', false], ['depositor', true], ['holdingAccount', false], ['keyPageRef', false], ['parties', false], ['role', false], ['signature', false], ['signatureAlgorithm', false], ['signerPublicKey', false]]);
-    const r = await this.rest<Partial<EscrowsWriteForIdFundAnswer>>('POST', `/v4/escrows/${encodeURIComponent(id)}/fund`, { actor: body.actor, amount: body.amount, arbiter: body.arbiter, asset: body.asset, assetType: body.assetType, beneficiary: body.beneficiary, conditions: body.conditions, depositor: body.depositor, holdingAccount: body.holdingAccount, keyPageRef: body.keyPageRef, parties: body.parties, role: body.role, signature: body.signature, signatureAlgorithm: body.signatureAlgorithm, signerPublicKey: body.signerPublicKey });
+    const r = await this.rest<Partial<EscrowsWriteForIdFundAnswer>>('POST', `/v4/escrows/${encodeURIComponent(id)}/fund`, { actor: body.actor, amount: body.amount, arbiter: body.arbiter, asset: body.asset, assetType: body.assetType, beneficiary: body.beneficiary, conditions: body.conditions, depositor: body.depositor,
+      holdingAccount: body.holdingAccount, keyPageRef: body.keyPageRef, parties: body.parties, role: body.role, signature: body.signature, signatureAlgorithm: body.signatureAlgorithm, signerPublicKey: body.signerPublicKey });
     return {
       escrowId: genDeclared('POST /v4/escrows/{id}/fund', 'escrowId', r.escrowId),
       governed: genDeclared('POST /v4/escrows/{id}/fund', 'governed', r.governed),
