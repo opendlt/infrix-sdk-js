@@ -35,7 +35,7 @@ export interface EvidenceExportAnswer {
 /** The query parameters GET /v4/evidence/export declares. */
 export interface EvidenceExportQuery {
   readonly bundleId?: string;
-  readonly format?: 'disclosed' | 'json' | 'portable';
+  readonly format?: 'cbor' | 'disclosed' | 'json' | 'package' | 'pdf' | 'portable';
 }
 
 /** What GET /v4/evidence/list answers: every member the route declares. */
@@ -76,7 +76,7 @@ export class EvidenceReads extends SubClient {
 
   /** Read GET /v4/evidence/export. */
   async export(opts: EvidenceExportQuery = {}): Promise<EvidenceExportAnswer> {
-    const query = genQuery('GET /v4/evidence/export', [['bundleId', opts.bundleId, 'string'], ['format', opts.format, 'enum', ['disclosed', 'json', 'portable']]]);
+    const query = genQuery('GET /v4/evidence/export', [['bundleId', opts.bundleId, 'string'], ['format', opts.format, 'enum', ['cbor', 'disclosed', 'json', 'package', 'pdf', 'portable']]]);
     const r = await this.rest<Partial<EvidenceExportAnswer>>('GET', `/v4/evidence/export${query}`);
     return {
       bundle: genDeclared('GET /v4/evidence/export', 'bundle', r.bundle),
