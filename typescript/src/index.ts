@@ -15,6 +15,7 @@
  * Secondary sub-clients (protocol primitives):
  *   client.objects.*       — Governed object operations
  *   client.roles.*         — Role binding management
+ *   client.cinema.*        — An intent's story, read from the node's records
  *   client.capabilities.*  — Capability grant management
  *   client.settlements.*   — Settlement instructions
  *   client.escrows.*       — Escrow management
@@ -161,6 +162,7 @@ export {
   TrustSubClient,
   CapabilitySubClient,
   RoleSubClient,
+  CinemaSubClient,
   SettlementSubClient,
   EscrowSubClient,
   DisclosureSubClient,
@@ -259,6 +261,7 @@ import {
   TrustSubClient,
   CapabilitySubClient,
   RoleSubClient,
+  CinemaSubClient,
   SettlementSubClient,
   EscrowSubClient,
   DisclosureSubClient,
@@ -435,6 +438,7 @@ export class InfrixClient {
 
   /** Role binding management: list, assign, check, revoke. */
   readonly roles: RoleSubClient;
+  readonly cinema: CinemaSubClient;
 
   /** Settlement instruction management: list, create, approve, get. */
   readonly settlements: SettlementSubClient;
@@ -599,6 +603,7 @@ export class InfrixClient {
     this.trust = new TrustSubClient(rpcFn, restFn);
     this.capabilities = new CapabilitySubClient(rpcFn, restFn);
     this.roles = new RoleSubClient(rpcFn, restFn);
+    this.cinema = new CinemaSubClient(rpcFn, restFn);
     this.settlements = new SettlementSubClient(rpcFn, restFn);
     this.escrows = new EscrowSubClient(rpcFn, restFn);
     this.disclosures = new DisclosureSubClient(rpcFn, restFn);

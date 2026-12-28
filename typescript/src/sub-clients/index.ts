@@ -7,6 +7,8 @@ export { EvidenceSubClient } from './evidence';
 export { TrustSubClient } from './trust';
 export { CapabilitySubClient } from './capabilities';
 export { RoleSubClient } from './roles';
+export { CinemaSubClient } from './cinema';
+export type { IntentStory, Narration, NarrationView } from './cinema';
 export { SettlementSubClient } from './settlements';
 export { EscrowSubClient } from './escrows';
 export { DisclosureSubClient } from './disclosures';
