@@ -35,6 +35,29 @@ export interface ContractCode {
   code: string;
 }
 
+/** What one call or deploy costs, as the node measured it. */
+export interface ContractCostEstimate {
+  gasEstimate: number;
+  gasLimit: number;
+  totalFeeCredits: number;
+  /** ACME in millionths; 0 where the node reads no price oracle. */
+  totalFeeACME: number;
+  /** US cents. */
+  totalFeeUSD: number;
+  confidence: number;
+  simulationBased: boolean;
+  historicalBased: boolean;
+  warnings?: string[];
+  estimatedAt: number;
+  validUntil: number;
+}
+
+/** The answer of `estimate`: one estimate a call, and with `report` the report beside it. */
+export interface ContractEstimateAnswer {
+  estimates: ContractCostEstimate[];
+  report?: Record<string, unknown>;
+}
+
 /**
  * ContractSubClient exposes read-only contract inspection and simulation
  * RPCs. All state-changing contract operations (deploy, call, upgrade)
@@ -110,6 +133,55 @@ export class ContractSubClient extends SubClient {
         gasLimit: opts.gasLimit ?? 500000,
       }
     );
+  }
+
+  /**
+   * What calls of a contract cost (REST POST /v4/contracts/{addr}/estimate): the node simulates each of the
+   * caller's calls and answers the gas it needs, the limit to submit it with and its credits. `quick`
+   * simulates nothing and answers recorded history or a static figure, labelled as which; `report` (one
+   * call) adds the simulation, the history and the static figure.
+   */
+  async estimate(
+    url: string,
+    calls: Array<{ function: string; args?: Uint8Array | string; gasLimit?: number }>,
+    opts: { caller: string; quick?: boolean; report?: boolean }
+  ): Promise<ContractEstimateAnswer> {
+    if (!opts || typeof opts.caller !== 'string' || opts.caller === '') {
+      throw new Error('estimate: caller is required — an estimate measures a particular actor\'s call');
+    }
+    return this.rest<ContractEstimateAnswer>('POST', `/v4/contracts/${encodeURIComponent(url)}/estimate`, {
+      caller: opts.caller,
+      calls: calls.map((c) => ({ function: c.function, arguments: argsToHex(c.args), gasLimit: c.gasLimit })),
+      quick: opts.quick,
+      report: opts.report,
+    });
+  }
+
+  /**
+   * What deploying a module costs (REST POST /v4/contracts/estimate-deploy): the node runs the deploy's
+   * checks and constructor over a preview and deploys nothing.
+   */
+  async estimateDeploy(
+    code: Uint8Array | string,
+    opts: {
+      caller: string;
+      constructor_?: string;
+      constructorArgs?: Uint8Array | string;
+      salt?: Uint8Array | string;
+      gasLimit?: number;
+    }
+  ): Promise<{ estimate: ContractCostEstimate }> {
+    if (!opts || typeof opts.caller !== 'string' || opts.caller === '') {
+      throw new Error('estimateDeploy: caller is required — an estimate measures a particular actor\'s deploy');
+    }
+    return this.rest<{ estimate: ContractCostEstimate }>('POST', '/v4/contracts/estimate-deploy', {
+      caller: opts.caller,
+      code: argsToHex(code),
+      constructor: opts.constructor_,
+      constructorArgs: argsToHex(opts.constructorArgs),
+      salt: argsToHex(opts.salt),
+      gasLimit: opts.gasLimit,
+    });
   }
 
   /** The deployed contract's name, version, deployer and code/ABI hashes (REST GET /v4/contracts/{addr}). */

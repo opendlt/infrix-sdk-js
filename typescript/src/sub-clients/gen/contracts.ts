@@ -34,6 +34,12 @@ export interface ContractsForAddrEventsQuery {
   readonly topic3?: string;
 }
 
+/** What GET /v4/contracts/{addr}/gas-stats answers: every member the route declares. */
+export interface ContractsForAddrGasStatsAnswer {
+  readonly cache: unknown;
+  readonly contract: unknown;
+}
+
 /** What GET /v4/contracts/{addr}/state answers: every member the route declares. */
 export interface ContractsForAddrStateAnswer {
   readonly blockNumber: unknown;
@@ -69,6 +75,19 @@ export interface ContractsForAddrStateForKeyProofAnswer {
   readonly value: unknown;
 }
 
+/** What POST /v4/contracts/{addr}/estimate answers: every member the route declares. */
+export interface ContractsForAddrEstimateAnswer {
+  readonly estimates: unknown;
+}
+
+/** The body members POST /v4/contracts/{addr}/estimate accepts. */
+export interface ContractsForAddrEstimateBody {
+  readonly caller: unknown;
+  readonly calls?: unknown;
+  readonly quick?: unknown;
+  readonly report?: unknown;
+}
+
 /** Typed reads of the node's /v4/contracts routes, generated from the route census. */
 export class ContractsReads extends SubClient {
   /** Read GET /v4/contracts/{addr}. */
@@ -94,6 +113,16 @@ export class ContractsReads extends SubClient {
       count: genDeclared('GET /v4/contracts/{addr}/events', 'count', r.count),
       events: genDeclared('GET /v4/contracts/{addr}/events', 'events', r.events),
       total: genDeclared('GET /v4/contracts/{addr}/events', 'total', r.total),
+    };
+  }
+
+  /** Read GET /v4/contracts/{addr}/gas-stats. */
+  async forAddrGasStats(addr: string): Promise<ContractsForAddrGasStatsAnswer> {
+    genPathValue('GET /v4/contracts/{addr}/gas-stats', 'addr', addr, 'string');
+    const r = await this.rest<Partial<ContractsForAddrGasStatsAnswer>>('GET', `/v4/contracts/${encodeURIComponent(addr)}/gas-stats`);
+    return {
+      cache: genDeclared('GET /v4/contracts/{addr}/gas-stats', 'cache', r.cache),
+      contract: genDeclared('GET /v4/contracts/{addr}/gas-stats', 'contract', r.contract),
     };
   }
 
@@ -139,6 +168,16 @@ export class ContractsReads extends SubClient {
       keyPath: genDeclared('GET /v4/contracts/{addr}/state/{key}/proof', 'keyPath', r.keyPath),
       nodeRoot: genDeclared('GET /v4/contracts/{addr}/state/{key}/proof', 'nodeRoot', r.nodeRoot),
       value: genDeclared('GET /v4/contracts/{addr}/state/{key}/proof', 'value', r.value),
+    };
+  }
+
+  /** Read POST /v4/contracts/{addr}/estimate. */
+  async forAddrEstimate(addr: string, body: ContractsForAddrEstimateBody): Promise<ContractsForAddrEstimateAnswer> {
+    genPathValue('POST /v4/contracts/{addr}/estimate', 'addr', addr, 'string');
+    genCheckBody('POST /v4/contracts/{addr}/estimate', body, [['caller', true], ['calls', false], ['quick', false], ['report', false]]);
+    const r = await this.rest<Partial<ContractsForAddrEstimateAnswer>>('POST', `/v4/contracts/${encodeURIComponent(addr)}/estimate`, { caller: body.caller, calls: body.calls, quick: body.quick, report: body.report });
+    return {
+      estimates: genDeclared('POST /v4/contracts/{addr}/estimate', 'estimates', r.estimates),
     };
   }
 }
