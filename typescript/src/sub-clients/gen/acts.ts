@@ -25,6 +25,17 @@ export class GenRpcActs extends SubClient {
     super(genRpcParkedGuard(rpc), rest);
   }
 
+  /** The act bridge.resetCircuit (POST /v4/acts/bridge/resetCircuit). */
+  async bridgeResetCircuit(params: { chainId: string }): Promise<GenActAnswer> {
+    genCheckBody('bridge.resetCircuit', params, [['chainId', true]]);
+    const answer = await this.rpc<GenActRaw>('bridge.resetCircuit', { chainId: params.chainId });
+    return {
+      governed: genDeclared('POST /v4/acts/{subsystem}/{action}', 'governed', answer.governed),
+      intentId: genDeclared('POST /v4/acts/{subsystem}/{action}', 'intentId', answer.intentId),
+      planId: genDeclared('POST /v4/acts/{subsystem}/{action}', 'planId', answer.planId),
+    };
+  }
+
   /** The act compliance.registerProfile (POST /v4/acts/compliance/registerProfile). */
   async complianceRegisterProfile(params: { assetType?: string; contractUrl: string; dataCategories?: unknown[]; frameworks?: unknown[]; jurisdictions?: unknown[] }): Promise<GenActAnswer> {
     genCheckBody('compliance.registerProfile', params, [['assetType', false], ['contractUrl', true], ['dataCategories', false], ['frameworks', false], ['jurisdictions', false]]);
