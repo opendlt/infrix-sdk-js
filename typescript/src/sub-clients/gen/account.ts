@@ -45,6 +45,18 @@ export interface AccountUsageAnswer {
   readonly totalIu: unknown;
 }
 
+/** What POST /v4/account/checkout answers: every member the route declares. */
+export interface AccountCheckoutAnswer {
+  readonly url: unknown;
+}
+
+/** The body members POST /v4/account/checkout accepts. */
+export interface AccountCheckoutBody {
+  readonly actor?: unknown;
+  readonly planId?: unknown;
+  readonly purpose?: unknown;
+}
+
 /** What POST /v4/account/plan answers: every member the route declares. */
 export interface AccountWritePlanAnswer {
   readonly intent: unknown;
@@ -54,6 +66,17 @@ export interface AccountWritePlanAnswer {
 export interface AccountWritePlanBody {
   readonly actor?: unknown;
   readonly planId?: unknown;
+  readonly purpose?: unknown;
+}
+
+/** What POST /v4/account/portal answers: every member the route declares. */
+export interface AccountPortalAnswer {
+  readonly url: unknown;
+}
+
+/** The body members POST /v4/account/portal accepts. */
+export interface AccountPortalBody {
+  readonly actor?: unknown;
   readonly purpose?: unknown;
 }
 
@@ -133,6 +156,24 @@ export class AccountReads extends SubClient {
       planId: genDeclared('GET /v4/account/usage', 'planId', r.planId),
       tenantId: genDeclared('GET /v4/account/usage', 'tenantId', r.tenantId),
       totalIu: genDeclared('GET /v4/account/usage', 'totalIu', r.totalIu),
+    };
+  }
+
+  /** Read POST /v4/account/checkout. */
+  async checkout(body: AccountCheckoutBody): Promise<AccountCheckoutAnswer> {
+    genCheckBody('POST /v4/account/checkout', body, [['actor', false], ['planId', false], ['purpose', false]]);
+    const r = await this.rest<Partial<AccountCheckoutAnswer>>('POST', '/v4/account/checkout', { actor: body.actor, planId: body.planId, purpose: body.purpose });
+    return {
+      url: genDeclared('POST /v4/account/checkout', 'url', r.url),
+    };
+  }
+
+  /** Read POST /v4/account/portal. */
+  async portal(body: AccountPortalBody): Promise<AccountPortalAnswer> {
+    genCheckBody('POST /v4/account/portal', body, [['actor', false], ['purpose', false]]);
+    const r = await this.rest<Partial<AccountPortalAnswer>>('POST', '/v4/account/portal', { actor: body.actor, purpose: body.purpose });
+    return {
+      url: genDeclared('POST /v4/account/portal', 'url', r.url),
     };
   }
 }
