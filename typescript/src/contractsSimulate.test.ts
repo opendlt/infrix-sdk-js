@@ -97,3 +97,20 @@ test('simulate refuses an array of values and non-hex strings instead of sending
   }
   assert.equal(called, false);
 });
+
+test('estimate posts a list of operations with no call, and answers its price', async () => {
+  let body: Record<string, unknown> = {};
+  const answer = { data: { estimates: [], operations: { fits: true, gasUsed: 200, operations: [{ kind: 'storage', name: 'read', count: 1, gas: 200 }] } } };
+  setFetch(async (_url: unknown, init: unknown) => {
+    body = JSON.parse((init as { body: string }).body);
+    return { ok: true, status: 200, json: async () => answer, text: async () => JSON.stringify(answer) };
+  });
+  try {
+    const operations = [{ kind: 'contract', name: 'call', operations: [{ kind: 'storage', name: 'read' }] }];
+    const got = await client().contracts.estimate('acc://sim.acme/contract', [], { caller: 'acc://alice.acme', operations, operationsGasLimit: 5000 });
+    assert.deepEqual(body, { caller: 'acc://alice.acme', calls: [], operations, operationsGasLimit: 5000 });
+    assert.equal(got.operations?.gasUsed, 200);
+  } finally {
+    restoreFetch();
+  }
+});
