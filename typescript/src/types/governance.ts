@@ -1151,7 +1151,21 @@ export interface BridgeValidator {
   algorithm: 'ed25519' | 'secp256k1';
   /** Stake weight, a positive decimal integer. */
   stake: string;
+  /** Still named by the set, and counted toward no quorum. */
+  suspended?: boolean;
 }
+
+/**
+ * One change to a member a bridge profile already holds: TRUST_PROFILE_UPDATE's
+ * `bridgeValidatorChanges`, sent in place of `bridgeValidators` with
+ * `quorumThreshold` and `verifierModuleId`, and parked for admin approval like
+ * them. What it does not state stays as it is; a set that gains a member is
+ * stated whole.
+ */
+export type BridgeValidatorChange =
+  | { id: string; remove: true }
+  | { id: string; active: boolean; stake?: string }
+  | { id: string; active?: boolean; stake: string };
 
 /**
  * Body of POST /v4/bridge/receive. It names the message and carries the
