@@ -520,6 +520,35 @@ export declare function host_data_write_to(
   parts_len: u32
 ): i32;
 
+/** The governed block gas capacity, 0 while governance has declared none. */
+// @ts-ignore: decorator
+@external("infrix", "host_env_block_gas_limit")
+export declare function host_env_block_gas_limit(): u64;
+
+/** Read the hash of a block before this one. Returns 32, or 0 for one this call can read no hash of. */
+// @ts-ignore: decorator
+@external("infrix", "host_env_block_hash")
+export declare function host_env_block_hash(
+  height: u64,
+  output_ptr: usize
+): i32;
+
+/** Read the call's block as JSON. Returns its length, or a negative error. */
+// @ts-ignore: decorator
+@external("infrix", "host_env_block_info")
+export declare function host_env_block_info(
+  output_ptr: usize,
+  output_cap: u32
+): i32;
+
+/** Read the identity that closed the call's block. Returns its length, or a negative error. */
+// @ts-ignore: decorator
+@external("infrix", "host_env_block_proposer")
+export declare function host_env_block_proposer(
+  output_ptr: usize,
+  output_cap: u32
+): i32;
+
 /** How deep the current call stands: 0 for the called contract. */
 // @ts-ignore: decorator
 @external("infrix", "host_env_call_depth")
@@ -573,6 +602,28 @@ export declare function host_env_is_read_only(): i32;
 // @ts-ignore: decorator
 @external("infrix", "host_env_tx_info")
 export declare function host_env_tx_info(
+  output_ptr: usize
+): i32;
+
+/** Read the Accumulate network the node anchors to. Returns its length, or a negative error. */
+// @ts-ignore: decorator
+@external("infrix", "host_env_chain_id")
+export declare function host_env_chain_id(
+  output_ptr: usize,
+  output_cap: u32
+): i32;
+
+/** Read the hash of the block before this one. Returns 32, or 0 in the first block. */
+// @ts-ignore: decorator
+@external("infrix", "host_env_prev_block_hash")
+export declare function host_env_prev_block_hash(
+  output_ptr: usize
+): i32;
+
+/** Read 32 bytes that are the call's own. Returns 32. */
+// @ts-ignore: decorator
+@external("infrix", "host_env_random_seed")
+export declare function host_env_random_seed(
   output_ptr: usize
 ): i32;
 
@@ -1053,3 +1104,93 @@ export declare function env_mission_slo_status(
   name_ptr: usize,
   name_len: u32
 ): i64;
+
+// HISTORY. What the node recorded of the past. A closed block only: -11 (InvalidState) is a
+// block that has not closed. -5 is a contract the caller may not read, or none.
+
+/** What a key held at the end of a block: its length, -1 for nothing, or a negative code. */
+// @ts-ignore: decorator
+@external("infrix", "host_temporal_state_at_block")
+export declare function host_temporal_state_at_block(
+  contract_ptr: usize,
+  contract_len: u32,
+  key_ptr: usize,
+  key_len: u32,
+  block_height: u64,
+  output_ptr: usize,
+  output_cap: u32
+): i32;
+
+/** The last changes of one of the contract's own keys, packed: their number, or a negative code. */
+// @ts-ignore: decorator
+@external("infrix", "host_temporal_my_state_history")
+export declare function host_temporal_my_state_history(
+  key_ptr: usize,
+  key_len: u32,
+  max_entries: u32,
+  output_ptr: usize,
+  output_cap: u32
+): i32;
+
+/** The calls of the contract in its last blocks, or a negative code. */
+// @ts-ignore: decorator
+@external("infrix", "host_temporal_my_call_count")
+export declare function host_temporal_my_call_count(last_n_blocks: u64): i64;
+
+/** The average gas of those calls, or a negative code. */
+// @ts-ignore: decorator
+@external("infrix", "host_temporal_my_gas_trend")
+export declare function host_temporal_my_gas_trend(last_n_blocks: u64): i64;
+
+/** How many different callers made them, or a negative code. */
+// @ts-ignore: decorator
+@external("infrix", "host_temporal_my_unique_callers")
+export declare function host_temporal_my_unique_callers(last_n_blocks: u64): i64;
+
+/** The gas those calls used in all, or a negative code. */
+// @ts-ignore: decorator
+@external("infrix", "host_temporal_my_gas_total")
+export declare function host_temporal_my_gas_total(last_n_blocks: u64): i64;
+
+/** The last of those calls that failed, packed: its length, -1 when none did, or a negative code. */
+// @ts-ignore: decorator
+@external("infrix", "host_temporal_my_last_error")
+export declare function host_temporal_my_last_error(last_n_blocks: u64, output_ptr: usize, output_cap: u32): i32;
+
+// ============================================================================
+// What a contract reads of its surroundings
+// ============================================================================
+
+/** A data feed, packed: its length, -1 for one the node does not hold, or a negative code. */
+// @ts-ignore: decorator
+@external("infrix", "host_sentient_feed")
+export declare function host_sentient_feed(name_ptr: usize, name_len: u32, output_ptr: usize, output_cap: u32): i32;
+
+/** The value that left the contract in its last blocks, or a negative code. */
+// @ts-ignore: decorator
+@external("infrix", "host_sentient_my_value_outflow")
+export declare function host_sentient_my_value_outflow(last_n_blocks: u64): i64;
+
+/** Whether a contract is quarantined: 1, 0, or a negative code. */
+// @ts-ignore: decorator
+@external("infrix", "host_sentient_is_quarantined")
+export declare function host_sentient_is_quarantined(contract_ptr: usize, contract_len: u32): i32;
+
+// ============================================================================
+// A contract's confidential state
+// ============================================================================
+
+/** Who may read a storage key: 0 anyone, 1 its owner, 2 the contract's authority, 3 the contract alone, or a negative code. */
+// @ts-ignore: decorator
+@external("infrix", "host_shadow_level")
+export declare function host_shadow_level(key_ptr: usize, key_len: u32): i32;
+
+/** Data sealed under the contract's own key: its length, or a negative code. */
+// @ts-ignore: decorator
+@external("infrix", "host_shadow_encrypt")
+export declare function host_shadow_encrypt(data_ptr: usize, data_len: u32, output_ptr: usize, output_cap: u32): i32;
+
+/** Data this contract sealed, opened: its length, -1 for anything it did not seal, or a negative code. */
+// @ts-ignore: decorator
+@external("infrix", "host_shadow_decrypt")
+export declare function host_shadow_decrypt(data_ptr: usize, data_len: u32, output_ptr: usize, output_cap: u32): i32;
