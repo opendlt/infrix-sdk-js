@@ -173,6 +173,13 @@ export function run(op: i32, count: i32, x: i64, y: i64, z: i64): i64 {
     case 94: return Env.gasPrice();
     case 95: return Env.blockTimeNanos();
     case 96: { Env.log(s[0]); return 0; }
+    case 97: {
+      const d = Crypto.disclosedMessages(s[0]);
+      if (d === null) return -1;
+      const said: string[] = [d.hidden.toString(), d.message(0) === null ? "kept" : "shown"];
+      for (let i = 0; i < d.indices.length; i++) said.push(d.indices[i].toString() + "=" + d.message(d.indices[i])![31].toString());
+      return text(said.join(" "));
+    }
   }
   return -2;
 }

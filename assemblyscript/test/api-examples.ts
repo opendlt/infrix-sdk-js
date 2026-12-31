@@ -2,7 +2,7 @@
 // shows is what the compiler accepted. `npm test` compiles it.
 
 import {
-  ABI, ACU20, AccountType, Address, Calls, Contract, Crypto, Env, ErrorCode, Events, Governance, Hash, L0,
+  ABI, ACU20, AccountType, Address, Calls, Contract, Crypto, Disclosure, Env, ErrorCode, Events, Governance, Hash, L0,
   LogLevel, ReentrancyGuard, Shapes, Storage, StorageMap, Topic, U256, Utils, abiAlloc, abiFree,
 } from "../assembly/index";
 
@@ -157,6 +157,17 @@ export function crypto(data: Uint8Array, signature: Uint8Array, publicKey: Uint8
   const signer: Uint8Array | null = Crypto.secp256k1Recover(digest, signature, 0);
   // #endregion
   return valid && signer !== null && mac.length == 32 && !hash.eq(joined);
+}
+
+export function disclosure(requestJson: string): u32 {
+  // #region disclosure
+  // the holder proves an issuer signed a document, and shows only the messages it chooses
+  const shown: Disclosure | null = Crypto.disclosedMessages(requestJson);
+  if (shown === null) return 0;
+  const country: Uint8Array | null = shown.message(2); // null when the holder kept it back
+  const keptBack: u32 = shown.hidden;
+  // #endregion
+  return country === null ? 0 : keptBack;
 }
 
 export function calls(token: Address, owner: Address): bool {

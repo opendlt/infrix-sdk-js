@@ -98,6 +98,7 @@ export {
   LogLevel,
   Events,
   Crypto,
+  Disclosure,
   Calls,
   CallError,
   ABI,
