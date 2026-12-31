@@ -8,6 +8,14 @@
 // U256 - 256-bit Unsigned Integer
 // =============================================================================
 
+function hex(bytes: Uint8Array): string {
+  let out = "";
+  for (let i = 0; i < bytes.length; i++) {
+    out += "0123456789abcdef".charAt(bytes[i] >> 4) + "0123456789abcdef".charAt(bytes[i] & 15);
+  }
+  return out;
+}
+
 /**
  * 256-bit unsigned integer
  *
@@ -240,58 +248,122 @@ export class U256 {
     return result;
   }
 
+  /** The eight 32-bit limbs, lowest first. */
+  private limbs(): StaticArray<u32> {
+    const out = new StaticArray<u32>(8);
+    out[0] = <u32>this.lo1;
+    out[1] = <u32>(this.lo1 >> 32);
+    out[2] = <u32>this.lo2;
+    out[3] = <u32>(this.lo2 >> 32);
+    out[4] = <u32>this.hi1;
+    out[5] = <u32>(this.hi1 >> 32);
+    out[6] = <u32>this.hi2;
+    out[7] = <u32>(this.hi2 >> 32);
+    return out;
+  }
+
+  private static fromLimbs(a: StaticArray<u32>): U256 {
+    return new U256(
+      (<u64>a[0]) | ((<u64>a[1]) << 32),
+      (<u64>a[2]) | ((<u64>a[3]) << 32),
+      (<u64>a[4]) | ((<u64>a[5]) << 32),
+      (<u64>a[6]) | ((<u64>a[7]) << 32)
+    );
+  }
+
+  /** Multiply; what does not fit 256 bits is dropped (Utils.safeMul reverts instead). */
+  mul(other: U256): U256 {
+    const a = this.limbs();
+    const b = other.limbs();
+    const out = new StaticArray<u32>(8);
+    for (let i = 0; i < 8; i++) {
+      let carry: u64 = 0;
+      for (let j = 0; i + j < 8; j++) {
+        const t: u64 = (<u64>a[i]) * (<u64>b[j]) + (<u64>out[i + j]) + carry;
+        out[i + j] = <u32>t;
+        carry = t >> 32;
+      }
+    }
+    return U256.fromLimbs(out);
+  }
+
   /** Multiply by u64 */
   mulU64(other: u64): U256 {
-    const result = new U256();
+    return this.mul(U256.fromU64(other));
+  }
 
-    // Use 32-bit multiplication to avoid overflow
-    const a0 = this.lo1 & 0xffffffff;
-    const a1 = this.lo1 >> 32;
-    const a2 = this.lo2 & 0xffffffff;
-    const a3 = this.lo2 >> 32;
-    const a4 = this.hi1 & 0xffffffff;
-    const a5 = this.hi1 >> 32;
-    const a6 = this.hi2 & 0xffffffff;
-    const a7 = this.hi2 >> 32;
+  /** Divide, rounding down. Division by zero fails the call. */
+  div(other: U256): U256 {
+    return this.divide(other, false);
+  }
 
-    const b0 = other & 0xffffffff;
-    const b1 = other >> 32;
+  /** The remainder of a division. Division by zero fails the call. */
+  mod(other: U256): U256 {
+    return this.divide(other, true);
+  }
 
-    let carry: u64 = 0;
+  private divide(other: U256, wantRest: bool): U256 {
+    assert(!other.isZero(), "division by zero");
+    const n = this.limbs();
+    const quotient = new StaticArray<u32>(8);
+    let rest = new U256();
+    for (let i = 255; i >= 0; i--) {
+      const carried = rest.hi2 >> 63 != 0;
+      rest = rest.add(rest);
+      rest.lo1 |= (n[i >> 5] >> (i & 31)) & 1;
+      if (carried || rest.gte(other)) {
+        rest = rest.sub(other);
+        quotient[i >> 5] |= (<u32>1) << (i & 31);
+      }
+    }
+    return wantRest ? rest : U256.fromLimbs(quotient);
+  }
 
-    // Multiply and accumulate
-    let prod = a0 * b0;
-    result.lo1 = prod & 0xffffffff;
-    carry = prod >> 32;
+  /** The value in decimal digits. */
+  toString(): string {
+    const rest = this.limbs();
+    let out = "";
+    let more = true;
+    while (more) {
+      let carry: u64 = 0;
+      more = false;
+      for (let i = 7; i >= 0; i--) {
+        const t: u64 = (carry << 32) | (<u64>rest[i]);
+        rest[i] = <u32>(t / 1000000000);
+        carry = t % 1000000000;
+        if (rest[i] != 0) more = true;
+      }
+      const digits = carry.toString();
+      out = (more ? digits.padStart(9, "0") : digits) + out;
+    }
+    return out;
+  }
 
-    prod = a0 * b1 + a1 * b0 + carry;
-    result.lo1 |= (prod & 0xffffffff) << 32;
-    carry = prod >> 32;
+  /** Parse decimal digits. Anything else, or a value above 256 bits, fails the call. */
+  static fromString(digits: string): U256 {
+    assert(digits.length > 0, "not a decimal number");
+    let out = new U256();
+    const ten = U256.fromU64(10);
+    const top = new U256(u64.MAX_VALUE, u64.MAX_VALUE, u64.MAX_VALUE, u64.MAX_VALUE).div(ten);
+    for (let i = 0; i < digits.length; i++) {
+      const d = digits.charCodeAt(i) - 48;
+      assert(d >= 0 && d <= 9, "not a decimal number");
+      assert(out.lte(top), "above 256 bits");
+      const next = out.mul(ten).add(U256.fromU64(d));
+      assert(next.gte(out), "above 256 bits");
+      out = next;
+    }
+    return out;
+  }
 
-    prod = a1 * b1 + a2 * b0 + carry;
-    result.lo2 = prod & 0xffffffff;
-    carry = prod >> 32;
+  /** The 32 big-endian bytes as 64 hexadecimal digits. */
+  toHex(): string {
+    return hex(this.toBeBytes());
+  }
 
-    prod = a2 * b1 + a3 * b0 + carry;
-    result.lo2 |= (prod & 0xffffffff) << 32;
-    carry = prod >> 32;
-
-    prod = a3 * b1 + a4 * b0 + carry;
-    result.hi1 = prod & 0xffffffff;
-    carry = prod >> 32;
-
-    prod = a4 * b1 + a5 * b0 + carry;
-    result.hi1 |= (prod & 0xffffffff) << 32;
-    carry = prod >> 32;
-
-    prod = a5 * b1 + a6 * b0 + carry;
-    result.hi2 = prod & 0xffffffff;
-    carry = prod >> 32;
-
-    prod = a6 * b1 + a7 * b0 + carry;
-    result.hi2 |= (prod & 0xffffffff) << 32;
-
-    return result;
+  /** The lowest 64 bits. */
+  toU64(): u64 {
+    return this.lo1;
   }
 }
 
@@ -315,6 +387,11 @@ export class Hash {
   /** Create zero hash */
   static zero(): Hash {
     return new Hash();
+  }
+
+  /** The 32 bytes as 64 hexadecimal digits. */
+  toHex(): string {
+    return hex(this.toBytes());
   }
 
   /** Create from bytes */
@@ -488,6 +565,13 @@ export namespace ErrorCode {
   export const ENCODING_ERROR: u32 = 26;
   export const DECODING_ERROR: u32 = 27;
   export const BUFFER_TOO_SMALL: u32 = 28;
+  export const GOVERNANCE_ERROR: u32 = 29;
+  export const APPROVAL_REQUIRED: u32 = 30;
+  export const CAPABILITY_DENIED: u32 = 31;
+  export const ROLE_REQUIRED: u32 = 32;
+  export const POLICY_DENIED: u32 = 33;
+  /** Accepted, and run later: the callee is on another partition. */
+  export const PENDING: u32 = 34;
   export const UNKNOWN: u32 = 255;
 }
 

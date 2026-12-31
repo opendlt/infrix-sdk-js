@@ -5,6 +5,7 @@
  */
 
 import { U256, Hash, Address, Topic, Context, ErrorCode } from "./types";
+import { Governance } from "./governance";
 import {
   host_storage_get,
   host_storage_set,
@@ -256,6 +257,50 @@ export namespace Storage {
     memory.copy(keyArray.dataStart, changetype<usize>(keyBytes), keyBytes.byteLength);
     return has(keyArray);
   }
+
+  function utf8(key: string): Uint8Array {
+    return Uint8Array.wrap(String.UTF8.encode(key));
+  }
+
+  /** The bytes stored under a string key; null when there are none. */
+  export function getBytes(key: string): Uint8Array | null {
+    return get(utf8(key));
+  }
+
+  /** Store bytes under a string key. */
+  export function setBytes(key: string, value: Uint8Array): void {
+    set(utf8(key), value);
+  }
+
+  /** The flag stored under a string key; false when there is none. */
+  export function getBool(key: string): bool {
+    const value = getBytes(key);
+    return value !== null && value.length == 1 && value[0] == 1;
+  }
+
+  /** Store a flag. */
+  export function setBool(key: string, value: bool): void {
+    const one = new Uint8Array(1);
+    one[0] = value ? 1 : 0;
+    setBytes(key, one);
+  }
+
+  /** The address stored under a string key; null when there is none. */
+  export function getAddress(key: string): Address | null {
+    const value = getBytes(key);
+    return value === null ? null : Address.fromBytes(value);
+  }
+
+  /** Store an address. */
+  export function setAddress(key: string, value: Address): void {
+    setBytes(key, value.toBytes());
+  }
+
+  /** The size of the value under a string key, or -1 when there is none. */
+  export function size(key: string): i32 {
+    const value = getBytes(key);
+    return value === null ? -1 : value.length;
+  }
 }
 
 // =============================================================================
@@ -309,6 +354,24 @@ export class StorageMap {
     this.set(key, value.toBeBytes());
   }
 
+  getString(key: Uint8Array): string | null {
+    const value = this.get(key);
+    return value === null ? null : String.UTF8.decode(value.buffer);
+  }
+
+  setString(key: Uint8Array, value: string): void {
+    this.set(key, Uint8Array.wrap(String.UTF8.encode(value)));
+  }
+
+  getAddress(key: Uint8Array): Address | null {
+    const value = this.getString(key);
+    return value === null ? null : Address.fromString(value);
+  }
+
+  setAddress(key: Uint8Array, value: Address): void {
+    this.set(key, value.toBytes());
+  }
+
   remove(key: Uint8Array): void {
     Storage.remove(this.buildKey(key));
   }
@@ -355,6 +418,12 @@ export namespace Env {
   export function txInfoJson(): string {
     const buffer = new Uint8Array(MAX_RECORD_SIZE);
     return text(buffer, host_env_tx_info(buffer.dataStart));
+  }
+
+  /** The account that started the transaction, however deep this call stands. */
+  export function origin(): Address {
+    const parts = txInfoJson().split('"origin":"');
+    return parts.length < 2 ? Address.empty() : Address.fromString(parts[1].split('"')[0]);
   }
 
   /** The call record as JSON: contract, caller, origin, value, callDepth, readOnly. */
@@ -879,6 +948,70 @@ export namespace L0 {
     const u = page.toBytes();
     return queued(host_key_page_set_thresholds(u.dataStart, u.length, accept, reject, response));
   }
+
+  /** Queue data as one more entry of a data account (data:write). */
+  export function appendData(url: Address, data: Uint8Array): u32 {
+    return queueData(url, [data]);
+  }
+
+  // LEDGER ACTS. Each submits a child intent of this contract's own and answers that
+  // intent's id, null when it is refused. The network is written when the intent has
+  // run its plan. The manifest must declare intent:submit and the capability named.
+
+  /** A JSON string: quotes, backslashes and control characters escaped. */
+  function quoted(s: string): string {
+    let out = '"';
+    for (let i = 0; i < s.length; i++) {
+      const c = s.charCodeAt(i);
+      if (c == 0x22 || c == 0x5c) out += "\\" + s.charAt(i);
+      else if (c < 0x20) out += "\\u00" + (c < 16 ? "0" : "1") + "0123456789abcdef".charAt(c & 15);
+      else out += s.charAt(i);
+    }
+    return out + '"';
+  }
+
+  /** params holds each name followed by its value. */
+  function ledgerAct(action: string, params: string[]): string | null {
+    let json = '{"subsystem":"l0","action":' + quoted(action) + ',"params":{';
+    for (let i = 0; i < params.length; i += 2) {
+      json += (i > 0 ? "," : "") + quoted(params[i]) + ":" + quoted(params[i + 1]);
+    }
+    return Governance.submitIntent(Governance.GOAL_SUBSYSTEM_ACTION, Uint8Array.wrap(String.UTF8.encode(json + "}}")));
+  }
+
+  /** Issue amount of the token issuer to the token account to (token:mint). */
+  export function mint(issuer: Address, to: Address, amount: U256): string | null {
+    return ledgerAct("issue_tokens", ["issuer", issuer.toString(), "recipient", to.toString(), "amount", amount.toString()]);
+  }
+
+  /** Burn amount from a token account (token:burn). */
+  export function burn(account: Address, amount: U256): string | null {
+    return ledgerAct("burn_tokens", ["account", account.toString(), "amount", amount.toString()]);
+  }
+
+  /** Buy credits for a key page, paid from the ACME account from (credits:add). */
+  export function addCredits(from: Address, page: Address, credits: u64): string | null {
+    return ledgerAct("add_credits", ["from", from.toString(), "to", page.toString(), "credits", credits.toString()]);
+  }
+
+  /** The credits a key page or lite identity holds; 0 when there is no such account. */
+  export function getCredits(url: Address): u64 {
+    const account = getAccount(url);
+    return account === null ? 0 : account.creditBalance;
+  }
+
+  /** The key books a key page delegates to; null when the page cannot be read (account:read). */
+  export function getDelegates(page: Address): Address[] | null {
+    const json = keyPageSignersJson(page);
+    if (json === null) return null;
+    const out: Address[] = [];
+    const parts = json.split('"delegate":"');
+    for (let i = 1; i < parts.length; i++) {
+      const end = parts[i].indexOf('"');
+      if (end > 0) out.push(Address.fromString(parts[i].substring(0, end)));
+    }
+    return out;
+  }
 }
 
 // =============================================================================
@@ -1320,80 +1453,120 @@ export namespace Calls {
 // =============================================================================
 
 export namespace ABI {
-  /**
-   * Encode a u64 value (32 bytes, right-aligned)
-   */
+  // The wire form the node and the Rust SDK read and write: a call's input is the
+  // function's selector and its arguments one after another, each at its own width.
+  // Every number is big-endian. A decoder reads the value at offset; data too short
+  // for it fails the call, so a truncated argument is never read as another value.
+
+  function at(data: Uint8Array, offset: i32, size: i32): usize {
+    assert(offset >= 0 && size >= 0 && size <= data.length - offset, "argument data too short");
+    return data.dataStart + offset;
+  }
+
+  function prefixed(bytes: Uint8Array): Uint8Array {
+    const out = new Uint8Array(4 + bytes.length);
+    store<u32>(out.dataStart, bswap<u32>(bytes.length));
+    memory.copy(out.dataStart + 4, bytes.dataStart, bytes.length);
+    return out;
+  }
+
+  /** Encode a u32: 4 bytes. */
+  export function encodeU32(value: u32): Uint8Array {
+    const out = new Uint8Array(4);
+    store<u32>(out.dataStart, bswap<u32>(value));
+    return out;
+  }
+
+  /** Decode a u32. */
+  export function decodeU32(data: Uint8Array, offset: i32 = 0): u32 {
+    return bswap<u32>(load<u32>(at(data, offset, 4)));
+  }
+
+  /** Encode a u64: 8 bytes. */
   export function encodeU64(value: u64): Uint8Array {
-    const result = new Uint8Array(32);
-    result[24] = <u8>(value >> 56);
-    result[25] = <u8>(value >> 48);
-    result[26] = <u8>(value >> 40);
-    result[27] = <u8>(value >> 32);
-    result[28] = <u8>(value >> 24);
-    result[29] = <u8>(value >> 16);
-    result[30] = <u8>(value >> 8);
-    result[31] = <u8>value;
-    return result;
+    const out = new Uint8Array(8);
+    store<u64>(out.dataStart, bswap<u64>(value));
+    return out;
   }
 
-  /**
-   * Decode a u64 value
-   */
-  export function decodeU64(data: Uint8Array): u64 {
-    if (data.length < 32) return 0;
-    return (
-      ((<u64>data[24]) << 56) |
-      ((<u64>data[25]) << 48) |
-      ((<u64>data[26]) << 40) |
-      ((<u64>data[27]) << 32) |
-      ((<u64>data[28]) << 24) |
-      ((<u64>data[29]) << 16) |
-      ((<u64>data[30]) << 8) |
-      (<u64>data[31])
-    );
+  /** Decode a u64. */
+  export function decodeU64(data: Uint8Array, offset: i32 = 0): u64 {
+    return bswap<u64>(load<u64>(at(data, offset, 8)));
   }
 
-  /**
-   * Encode a U256 value
-   */
+  /** Encode a U256: 32 bytes. */
   export function encodeU256(value: U256): Uint8Array {
     return value.toBeBytes();
   }
 
-  /**
-   * Decode a U256 value
-   */
-  export function decodeU256(data: Uint8Array): U256 {
-    if (data.length < 32) return U256.zero();
-    return U256.fromBeBytes(data);
+  /** Decode a U256. */
+  export function decodeU256(data: Uint8Array, offset: i32 = 0): U256 {
+    at(data, offset, 32);
+    return U256.fromBeBytes(data.slice(offset, offset + 32));
   }
 
-  /**
-   * Encode a bool value
-   */
+  /** Encode a bool: 1 byte. */
   export function encodeBool(value: bool): Uint8Array {
-    const result = new Uint8Array(32);
-    result[31] = value ? 1 : 0;
-    return result;
+    const out = new Uint8Array(1);
+    out[0] = value ? 1 : 0;
+    return out;
   }
 
-  /**
-   * Decode a bool value
-   */
-  export function decodeBool(data: Uint8Array): bool {
-    if (data.length < 32) return false;
-    return data[31] != 0;
+  /** Decode a bool. */
+  export function decodeBool(data: Uint8Array, offset: i32 = 0): bool {
+    return load<u8>(at(data, offset, 1)) != 0;
   }
 
-  /**
-   * Encode an address
-   */
+  /** Encode an address: its length in 1 byte and its URL. One above 255 bytes fails the call. */
   export function encodeAddress(address: Address): Uint8Array {
-    const bytes = address.toBytes();
-    const result = new Uint8Array(32);
-    const len = min(bytes.length, 32);
-    memory.copy(result.dataStart + (32 - len), bytes.dataStart, len);
-    return result;
+    const url = address.toBytes();
+    assert(url.length <= 255, "address too long");
+    const out = new Uint8Array(1 + url.length);
+    out[0] = <u8>url.length;
+    memory.copy(out.dataStart + 1, url.dataStart, url.length);
+    return out;
+  }
+
+  /** Decode an address, which takes 1 byte and its URL's length. */
+  export function decodeAddress(data: Uint8Array, offset: i32 = 0): Address {
+    const size = <i32>load<u8>(at(data, offset, 1));
+    at(data, offset + 1, size);
+    return Address.fromBytes(data.slice(offset + 1, offset + 1 + size));
+  }
+
+  /** Encode bytes: their length as a u32, then the bytes. */
+  export function encodeBytes(value: Uint8Array): Uint8Array {
+    return prefixed(value);
+  }
+
+  /** Decode bytes, which take 4 bytes and their length. */
+  export function decodeBytes(data: Uint8Array, offset: i32 = 0): Uint8Array {
+    const size = <i32>decodeU32(data, offset);
+    at(data, offset + 4, size);
+    return data.slice(offset + 4, offset + 4 + size);
+  }
+
+  /** Encode a string as its UTF-8 bytes. */
+  export function encodeString(value: string): Uint8Array {
+    return prefixed(Uint8Array.wrap(String.UTF8.encode(value)));
+  }
+
+  /** Decode a string. */
+  export function decodeString(data: Uint8Array, offset: i32 = 0): string {
+    return String.UTF8.decode(decodeBytes(data, offset).buffer);
+  }
+
+  /** The encoded values one after another: a call's arguments. */
+  export function encodePacked(parts: Uint8Array[]): Uint8Array {
+    let size = 0;
+    for (let i = 0; i < parts.length; i++) size += parts[i].length;
+    const out = new Uint8Array(size);
+    let to = out.dataStart;
+    for (let i = 0; i < parts.length; i++) {
+      memory.copy(to, parts[i].dataStart, parts[i].length);
+      to += parts[i].length;
+    }
+    return out;
   }
 }
 
@@ -1434,12 +1607,36 @@ export namespace Utils {
     return a.sub(b);
   }
 
+  /** Multiply, reverting on overflow. */
+  export function safeMul(a: U256, b: U256): U256 {
+    const result = a.mul(b);
+    Env.assert(a.isZero() || result.div(a).eq(b), "Multiplication overflow");
+    return result;
+  }
+
+  /** Divide, reverting on division by zero. */
+  export function safeDiv(a: U256, b: U256): U256 {
+    Env.assert(!b.isZero(), "Division by zero");
+    return a.div(b);
+  }
+
+  /** Add; null on overflow. */
+  export function checkedAdd(a: U256, b: U256): U256 | null {
+    const result = a.add(b);
+    return result.lt(a) ? null : result;
+  }
+
+  /** Subtract; null on underflow. */
+  export function checkedSub(a: U256, b: U256): U256 | null {
+    return a.lt(b) ? null : a.sub(b);
+  }
+
   /**
-   * Calculate function selector from signature string
-   * Uses a simple hash for demonstration - real implementation would use keccak256
+   * The selector the node dispatches a function by: FNV-1a over its name alone
+   * ("transfer"), not its argument types.
    */
-  export function functionSelector(signature: string): u32 {
-    const bytes = String.UTF8.encode(signature);
+  export function functionSelector(name: string): u32 {
+    const bytes = String.UTF8.encode(name);
     let hash: u32 = 0x811c9dc5; // FNV offset basis
     for (let i = 0; i < bytes.byteLength; i++) {
       hash ^= load<u8>(changetype<usize>(bytes) + i);

@@ -11,6 +11,53 @@
           "args": "0xa1b2"
         }
       }
+    },
+    {
+      "sdk": "assemblyscript",
+      "helper": "L0.mint",
+      "goal": {
+        "type": "SUBSYSTEM_ACTION",
+        "customParams": {
+          "subsystem": "l0",
+          "action": "issue_tokens",
+          "params": {
+            "issuer": "acc://a.acme/token",
+            "recipient": "acc://b.acme/tokens",
+            "amount": "340282366920938463463374607431768211456"
+          }
+        }
+      }
+    },
+    {
+      "sdk": "assemblyscript",
+      "helper": "L0.burn",
+      "goal": {
+        "type": "SUBSYSTEM_ACTION",
+        "customParams": {
+          "subsystem": "l0",
+          "action": "burn_tokens",
+          "params": {
+            "account": "acc://a.acme/tokens",
+            "amount": "340282366920938463463374607431768211456"
+          }
+        }
+      }
+    },
+    {
+      "sdk": "assemblyscript",
+      "helper": "L0.addCredits",
+      "goal": {
+        "type": "SUBSYSTEM_ACTION",
+        "customParams": {
+          "subsystem": "l0",
+          "action": "add_credits",
+          "params": {
+            "from": "acc://a.acme/tokens",
+            "to": "acc://a.acme/book/1",
+            "credits": "500"
+          }
+        }
+      }
     }
   ]
 }

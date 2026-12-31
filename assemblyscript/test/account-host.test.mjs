@@ -130,6 +130,7 @@ const queued = [
   [22, [B, H, ''], [], ['s', 32, 's'], 'host_key_page_add_key', [B, H, '']],
   [23, [B, H], [], ['s', 32], 'host_key_page_remove_key', [B, H]],
   [24, [B, H, ''], [], ['s', 32, 's'], 'host_key_page_set_delegate', [B, H, '']],
+  [54, [A, 'one'], [], ['s', 's', 's', 'n'], 'host_data_write', [A, list('one'), '', 0]],
   [33, [A], [3], ['s', 'n'], 'host_l0_create_account', [A, 3]],
   [34, [B], [500], ['s', 'n'], 'host_l0_burn_credits', [B, 500]],
   [25, [B], [2, 0, 3], ['s', 'n', 'n', 'n'], 'host_key_page_set_thresholds', [B, 2, 0, 3]],
@@ -141,6 +142,34 @@ test('each write passes what it was given and answers the refusal code', async (
       assert.deepEqual([r.calls, r.result], [[[name, ...args]], want], name);
     }
   }
+});
+
+test('each ledger act submits the governed act, its amount in decimal', async () => {
+  const amount = (n) => Buffer.from(n.toString(16).padStart(64, '0'), 'hex');
+  const big = 2n ** 256n - 1n;
+  for (const [op, inputs, nums, action, params] of [
+    [49, [A, B, amount(big)], [], 'issue_tokens', { issuer: A, recipient: B, amount: String(big) }],
+    [50, [A, amount(0n)], [], 'burn_tokens', { account: A, amount: '0' }],
+    [50, ['acc://a"\\\n.acme', amount(1000n)], [], 'burn_tokens', { account: 'acc://a"\\\n.acme', amount: '1000' }],
+    [51, [A, B], [500], 'add_credits', { from: A, to: B, credits: '500' }],
+  ]) {
+    const r = await call(op, inputs, nums, ['s', 's', 'c'], 8, 'intent-1');
+    assert.deepEqual([r.calls.length, r.calls[0][0], r.calls[0][1], r.text()], [1, 'host_intent_submit', 'SUBSYSTEM_ACTION', 'intent-1']);
+    assert.deepEqual(JSON.parse(r.calls[0][2]), { subsystem: 'l0', action, params });
+    assert.equal((await call(op, inputs, nums, ['s', 's', 'c'], -5)).result, -1, 'a refusal is null');
+  }
+});
+
+test('credits and delegates are read from the account and the page', async () => {
+  const account = Buffer.alloc(49);
+  account[0] = 5;
+  account.writeBigUInt64BE(77n, 33);
+  assert.equal((await call(52, [B], [], ['s', 'o'], 49, account)).result, 77);
+  assert.equal((await call(52, [B], [], ['s', 'o'], -6, account)).result, 0);
+  const page = JSON.stringify({ signers: [{ delegate: A, publicKeyHash: 'aa' }, { delegate: '', publicKeyHash: 'bb' }, { delegate: B, publicKeyHash: '' }] });
+  const r = await call(53, [B], [], ['s', 'c'], page.length, page);
+  assert.deepEqual([r.calls, r.text()], [[['host_authority_signers', B, 65536]], `${A} ${B}`]);
+  assert.equal((await call(53, [B], [], ['s', 'c'], -5, page)).result, -1);
 });
 
 test('an account and an authority are read from the record the node writes', async () => {

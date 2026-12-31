@@ -38,10 +38,11 @@
     "asbuild:governance-probe": "asc test/governance-probe.ts --target governanceProbe",
     "asbuild:crypto-probe": "asc test/crypto-probe.ts --target cryptoProbe",
     "asbuild:account-probe": "asc test/account-probe.ts --target accountProbe",
+    "asbuild:value-probe": "asc test/value-probe.ts --target valueProbe",
     "asbuild": "npm run asbuild:debug && npm run asbuild:release",
     "build": "npm run asbuild",
     "prepack": "npm run asbuild:release",
-    "pretest": "npm run asbuild && npm run asbuild:probe && npm run asbuild:governance-probe && npm run asbuild:crypto-probe && npm run asbuild:account-probe",
+    "pretest": "npm run asbuild && npm run asbuild:probe && npm run asbuild:governance-probe && npm run asbuild:crypto-probe && npm run asbuild:account-probe && npm run asbuild:value-probe",
     "test": "node --test --test-reporter=spec test/*.test.mjs"
   },
   "devDependencies": {

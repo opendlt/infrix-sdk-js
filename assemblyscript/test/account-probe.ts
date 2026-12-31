@@ -3,7 +3,7 @@
 // with byte strings the JS test writes into linear memory (see crypto-probe.ts).
 import { Calls, Crypto, Env, L0, Shapes, Storage } from "../assembly/sdk";
 import { Governance } from "../assembly/governance";
-import { Address, Hash } from "../assembly/types";
+import { Address, Hash, U256 } from "../assembly/types";
 
 const scratch = new ArrayBuffer(70000);
 
@@ -100,6 +100,18 @@ export function run(op: i32, count: i32, x: i64, y: i64, z: i64): i64 {
     case 47: return Shapes.timeIn(s[0]);
     case 48: return text(Shapes.historyJson(<i32>x));
     case 38: return Crypto.zkpVerify(s[0]) ? 1 : 0;
+    case 49: return text(L0.mint(u[0], u[1], U256.fromBeBytes(a[2])));
+    case 50: return text(L0.burn(u[0], U256.fromBeBytes(a[1])));
+    case 51: return text(L0.addCredits(u[0], u[1], x));
+    case 52: return L0.getCredits(u[0]);
+    case 53: {
+      const d = L0.getDelegates(u[0]);
+      if (d === null) return -1;
+      const names: string[] = [];
+      for (let i = 0; i < d.length; i++) names.push(d[i].toString());
+      return text(names.join(" "));
+    }
+    case 54: return L0.appendData(u[0], a[1]);
   }
   return -2;
 }

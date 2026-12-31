@@ -30,6 +30,12 @@
       "optimizeLevel": 0,
       "debug": true
     },
+    "valueProbe": {
+      "outFile": "build/value-probe.wasm",
+      "textFile": "build/value-probe.wat",
+      "optimizeLevel": 0,
+      "debug": true
+    },
     "release": {
       "outFile": "build/release.wasm",
       "textFile": "build/release.wat",

@@ -147,6 +147,41 @@ test('submitIntent returns null when the host refuses the submission', async () 
   assert.equal(calls.length, 1);
 });
 
+/** What L0.mint, L0.burn and L0.addCredits submit, from the compiled account probe. */
+async function ledgerActs() {
+  const module = await WebAssembly.compile(readFileSync(join(dirname(probePath), 'account-probe.wasm')));
+  const amount = Buffer.alloc(32);
+  amount[15] = 1; // 2^128
+  const acts = [
+    ['L0.mint', 49, ['acc://a.acme/token', 'acc://b.acme/tokens', amount], 0n],
+    ['L0.burn', 50, ['acc://a.acme/tokens', amount], 0n],
+    ['L0.addCredits', 51, ['acc://a.acme/tokens', 'acc://a.acme/book/1'], 500n],
+  ];
+  const out = [];
+  for (const [helper, op, inputs, x] of acts) {
+    let exp;
+    let goal;
+    const read = (ptr, len) => Buffer.from(new Uint8Array(exp.memory.buffer, ptr, len)).toString('utf8');
+    const infrix = Object.fromEntries(WebAssembly.Module.imports(module).map((i) => [i.name, () => assert.fail(`${helper} called ${i.name}`)]));
+    infrix.host_intent_submit = (g, gl, p, pl) => {
+      goal = { type: read(g, gl), customParams: JSON.parse(read(p, pl)) };
+      return -1;
+    };
+    exp = (await WebAssembly.instantiate(module, { infrix })).exports;
+    let at = exp.scratchPtr();
+    for (const input of inputs) {
+      const b = Buffer.from(input);
+      new DataView(exp.memory.buffer).setUint32(at, b.length, true);
+      new Uint8Array(exp.memory.buffer).set(b, at + 4);
+      at += 4 + b.length;
+    }
+    exp.run(op, inputs.length, x, 0n, 0n);
+    assert.deepEqual(shapeProblems(goal.type, goal.customParams), []);
+    out.push({ sdk: 'assemblyscript', helper, goal });
+  }
+  return out;
+}
+
 test('what submitIntent emits satisfies the node declaration, and goal-emissions.json records it', async () => {
   const params = { contract: 'acc://alice.acme/counter', function: 'increment', args: '0xa1b2' };
   const { calls, submit } = await instantiateProbe(() => ({ code: 0, id: 'intent-child-1' }));
@@ -154,7 +189,8 @@ test('what submitIntent emits satisfies the node declaration, and goal-emissions
   const emitted = { type: calls[0].goalType, customParams: JSON.parse(calls[0].paramsJSON) };
   assert.deepEqual(shapeProblems(emitted.type, emitted.customParams), []);
 
-  const rendered = JSON.stringify({ emissions: [{ sdk: 'assemblyscript', helper: 'Governance.submitIntent', goal: emitted }] }, null, 2) + '\n';
+  const emissions = [{ sdk: 'assemblyscript', helper: 'Governance.submitIntent', goal: emitted }, ...(await ledgerActs())];
+  const rendered = JSON.stringify({ emissions }, null, 2) + '\n';
   if (process.env.INFRIX_UPDATE_GOAL_EMISSIONS === '1') writeFileSync(emissionsPath, rendered);
   assert.deepEqual(
     JSON.parse(readFileSync(emissionsPath, 'utf8')),
