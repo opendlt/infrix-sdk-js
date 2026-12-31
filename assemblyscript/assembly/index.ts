@@ -54,7 +54,8 @@
 // =============================================================================
 
 // Governance module is the canonical first contact with Infrix.
-import { Env, Storage } from "./sdk";
+import { ABI, Env, Storage } from "./sdk";
+import { ErrorCode } from "./types";
 
 export { Governance } from "./governance";
 
@@ -202,23 +203,27 @@ export function getCallData(input: Uint8Array): Uint8Array {
   return data;
 }
 
-/**
- * Encode return data
- */
+/** The bytes a call answers, as they are. */
 export function encodeReturn(data: Uint8Array): Uint8Array {
   return data;
 }
 
-/**
- * Encode error return
- */
+/** An error code as 4 bytes, for data that carries one. To refuse a call, use Contract.refuse. */
 export function encodeError(errorCode: u32): Uint8Array {
-  const result = new Uint8Array(4);
-  result[0] = <u8>(errorCode >> 24);
-  result[1] = <u8>(errorCode >> 16);
-  result[2] = <u8>(errorCode >> 8);
-  result[3] = <u8>errorCode;
-  return result;
+  return ABI.encodeU32(errorCode);
+}
+
+/** The most a call may answer: the node hands a contract an output buffer of this size. */
+export const MAX_RETURN_SIZE: i32 = 4096;
+
+/** The body of a contract's __alloc export: the node puts a call's input and output here. */
+export function abiAlloc(size: i32): i32 {
+  return size <= 0 ? 0 : <i32>heap.alloc(<usize>size);
+}
+
+/** The body of a contract's __free export. */
+export function abiFree(ptr: i32): void {
+  if (ptr != 0) heap.free(<usize>ptr);
 }
 
 // =============================================================================
@@ -226,25 +231,35 @@ export function encodeError(errorCode: u32): Uint8Array {
 // =============================================================================
 
 /**
- * Base class for contract implementation
- *
- * @example
- * ```typescript
- * class MyToken extends Contract {
- *   dispatch(selector: u32, data: Uint8Array): Uint8Array {
- *     switch (selector) {
- *       case ACU20.BALANCE_OF_SELECTOR:
- *         return this.balanceOf(data);
- *       case ACU20.TRANSFER_SELECTOR:
- *         return this.transfer(data);
- *       default:
- *         return encodeError(ErrorCode.UNKNOWN_FUNCTION);
- *     }
- *   }
- * }
- * ```
+ * Base class of a contract: dispatch answers each function by its selector, and serve is
+ * the entry point the node calls. See examples/token for a whole contract, with the three
+ * exports every contract needs and the contract.json its build reads.
  */
 export abstract class Contract {
+  private refusal: u32 = 0;
+
+  /**
+   * The body of the contract's __infrix_call export. Answers the length of what it wrote
+   * at outPtr, or the negative ErrorCode of a refused call.
+   */
+  serve(inPtr: i32, inLen: i32, outPtr: i32): i32 {
+    const input = new Uint8Array(inLen);
+    memory.copy(input.dataStart, <usize>inPtr, <usize>inLen);
+    this.refusal = 0;
+    if (inLen < 4) return -(<i32>ErrorCode.INVALID_INPUT);
+    const answer = this.call(input);
+    if (this.refusal != 0) return -(<i32>this.refusal);
+    if (answer.length > MAX_RETURN_SIZE) return -(<i32>ErrorCode.BUFFER_TOO_SMALL);
+    memory.copy(<usize>outPtr, answer.dataStart, <usize>answer.length);
+    return answer.length;
+  }
+
+  /** Refuse the call with an ErrorCode: return this from dispatch. */
+  protected refuse(errorCode: u32): Uint8Array {
+    this.refusal = errorCode;
+    return new Uint8Array(0);
+  }
+
   /** The storage key that records the contract's initialization. */
   protected initializedKey: string = "__initialized";
 
@@ -275,7 +290,9 @@ export abstract class Contract {
   }
 
   /**
-   * Dispatch a function call based on selector
+   * Answer one function: data holds its encoded arguments (ABI.decode...), and the answer
+   * is its encoded return. The constructor's selector is 0; every other function's is
+   * Utils.functionSelector of its name.
    */
   abstract dispatch(selector: u32, data: Uint8Array): Uint8Array;
 

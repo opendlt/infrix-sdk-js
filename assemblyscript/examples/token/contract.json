@@ -1,0 +1,19 @@
+{
+  "schema": {
+    "name": "Token",
+    "functions": [
+      { "name": "init", "mutability": "init" },
+      { "name": "total_supply", "mutability": "view", "returns": [{ "name": "supply", "type": "u256" }] },
+      { "name": "balance_of", "mutability": "view", "params": [{ "name": "owner", "type": "address" }], "returns": [{ "name": "balance", "type": "u256" }] },
+      {
+        "name": "transfer",
+        "mutability": "mutable",
+        "params": [{ "name": "to", "type": "address", "role": "recipient" }, { "name": "amount", "type": "u256" }],
+        "returns": [{ "name": "moved", "type": "bool" }]
+      }
+    ]
+  },
+  "manifest": {
+    "required_capabilities": ["storage:read", "storage:write", "event:emit", "crypto:hash"]
+  }
+}

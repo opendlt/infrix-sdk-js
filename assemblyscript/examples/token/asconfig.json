@@ -1,0 +1,10 @@
+{
+  "targets": {
+    "release": { "outFile": "build/release.wasm", "optimizeLevel": 3 }
+  },
+  "options": {
+    "runtime": "stub",
+    "use": "abort=",
+    "transform": ["@infrix/sdk/transform"]
+  }
+}

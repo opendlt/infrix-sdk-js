@@ -28,6 +28,7 @@ export class U256 {
   hi1: u64; // Bits 128-191
   hi2: u64; // Bits 192-255
 
+  /** A number from its four 64-bit limbs, lowest first. */
   constructor(lo1: u64 = 0, lo2: u64 = 0, hi1: u64 = 0, hi2: u64 = 0) {
     this.lo1 = lo1;
     this.lo2 = lo2;
@@ -378,6 +379,7 @@ export class U256 {
 export class Hash {
   private data: StaticArray<u8> = new StaticArray<u8>(32);
 
+  /** A zero hash. */
   constructor() {
     for (let i = 0; i < 32; i++) {
       this.data[i] = 0;
@@ -454,6 +456,7 @@ export class Hash {
 export class Address {
   private data: string;
 
+  /** The address of a URL; empty when it is left out. */
   constructor(url: string = "") {
     this.data = url;
   }
@@ -586,6 +589,7 @@ export namespace ErrorCode {
 export class Topic {
   private data: StaticArray<u8> = new StaticArray<u8>(32);
 
+  /** An empty topic. */
   constructor() {
     for (let i = 0; i < 32; i++) {
       this.data[i] = 0;
@@ -665,6 +669,7 @@ export class Context {
   value: U256;
   gasLimit: u64;
 
+  /** An empty context: `Env.context()` answers the filled one. */
   constructor() {
     this.caller = Address.empty();
     this.blockHeight = 0;

@@ -313,6 +313,7 @@ export namespace Storage {
 export class StorageMap {
   private prefix: Uint8Array;
 
+  /** A map whose keys all start with the prefix. */
   constructor(prefix: string) {
     const prefixBytes = String.UTF8.encode(prefix);
     this.prefix = new Uint8Array(prefixBytes.byteLength);
@@ -334,10 +335,12 @@ export class StorageMap {
     return fullKey;
   }
 
+  /** The bytes under a key, or null. */
   get(key: Uint8Array): Uint8Array | null {
     return Storage.get(this.buildKey(key));
   }
 
+  /** The number under a key, or null. */
   getU256(key: Uint8Array): U256 | null {
     const value = this.get(key);
     if (value === null || value.length < 32) {
@@ -346,36 +349,44 @@ export class StorageMap {
     return U256.fromBeBytes(value);
   }
 
+  /** Store bytes under a key. */
   set(key: Uint8Array, value: Uint8Array): void {
     Storage.set(this.buildKey(key), value);
   }
 
+  /** Store a number under a key. */
   setU256(key: Uint8Array, value: U256): void {
     this.set(key, value.toBeBytes());
   }
 
+  /** The string under a key, or null. */
   getString(key: Uint8Array): string | null {
     const value = this.get(key);
     return value === null ? null : String.UTF8.decode(value.buffer);
   }
 
+  /** Store a string under a key. */
   setString(key: Uint8Array, value: string): void {
     this.set(key, Uint8Array.wrap(String.UTF8.encode(value)));
   }
 
+  /** The address under a key, or null. */
   getAddress(key: Uint8Array): Address | null {
     const value = this.getString(key);
     return value === null ? null : Address.fromString(value);
   }
 
+  /** Store an address under a key. */
   setAddress(key: Uint8Array, value: Address): void {
     this.set(key, value.toBytes());
   }
 
+  /** Remove a key. */
   remove(key: Uint8Array): void {
     Storage.remove(this.buildKey(key));
   }
 
+  /** Whether a key has a value. */
   has(key: Uint8Array): bool {
     return Storage.has(this.buildKey(key));
   }
@@ -581,6 +592,7 @@ export namespace Env {
 
 /** What the network holds for an account. */
 export class L0Account {
+  /** Built by `L0.getAccount`. `accountType` is one of `AccountType`. */
   constructor(
     /** One of AccountType. */
     public accountType: u8,
@@ -687,6 +699,7 @@ export namespace AccountType {
 
 /** The key book that governs an account, its first page's threshold and signer count. */
 export class L0Authority {
+  /** Built by `L0.getAuthority`. */
   constructor(public keyBook: Address, public threshold: u64, public signers: u64) {}
 }
 
@@ -1656,15 +1669,18 @@ export namespace Utils {
 export class ReentrancyGuard {
   private key: string;
 
+  /** A guard kept in contract state under the key. */
   constructor(key: string = "__reentrancy_lock") {
     this.key = key;
   }
 
+  /** Take the guard. Fails the call when it is already taken. */
   enter(): void {
     Env.assert(!Storage.hasString(this.key), "Reentrancy detected");
     Storage.setString(this.key, "1");
   }
 
+  /** Release the guard. */
   exit(): void {
     Storage.removeString(this.key);
   }
