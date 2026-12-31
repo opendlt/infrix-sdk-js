@@ -210,6 +210,7 @@ export type {
   SubsystemTaxonomy,
   BillingConsumption,
   IntentBillingEntry,
+  BillingFee,
   FeeEscrowAnswer,
   FeeEscrowBalance,
   FeeEscrowEntry,
