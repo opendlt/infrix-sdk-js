@@ -1,7 +1,7 @@
 // Test-only entry point (never published). It drives the real Storage, Env, L0 and
 // Governance wrappers over the host's frame, account, queued-write and query imports
 // with byte strings the JS test writes into linear memory (see crypto-probe.ts).
-import { Calls, Env, L0, Storage } from "../assembly/sdk";
+import { Calls, Crypto, Env, L0, Shapes, Storage } from "../assembly/sdk";
 import { Governance } from "../assembly/governance";
 import { Address, Hash } from "../assembly/types";
 
@@ -87,6 +87,19 @@ export function run(op: i32, count: i32, x: i64, y: i64, z: i64): i64 {
     case 33: return L0.createAccount(u[0], <u8>x);
     case 34: return L0.burnCredits(u[0], x);
     case 35: return bytes(Calls.delegateCall(u[0], a[1]));
+    case 36: return text(Governance.credentialStatus(s[0]));
+    case 37: return text(Governance.verifyCredentialJson(s[0], s[1]));
+    case 39: return text(Shapes.current());
+    case 40: return Shapes.paramU64(s[0]);
+    case 41: return Shapes.paramI64(s[0]);
+    case 42: return Shapes.paramBool(s[0]) ? 1 : 0;
+    case 43: return text(Shapes.paramString(s[0]));
+    case 44: return bytes(Shapes.paramBytes(s[0]));
+    case 45: return bytes(Shapes.paramU128(s[0]).toBeBytes());
+    case 46: return Shapes.activeSince();
+    case 47: return Shapes.timeIn(s[0]);
+    case 48: return text(Shapes.historyJson(<i32>x));
+    case 38: return Crypto.zkpVerify(s[0]) ? 1 : 0;
   }
   return -2;
 }

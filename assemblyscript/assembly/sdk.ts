@@ -73,6 +73,17 @@ import {
   host_crypto_bls12_381_verify_aggregate,
   host_crypto_merkle_verify,
   host_crypto_plasma_verify,
+  host_zkp_verify,
+  env_current_shape,
+  env_shape_param_u64,
+  env_shape_param_i64,
+  env_shape_param_bool,
+  env_shape_param_string,
+  env_shape_param_bytes,
+  env_shape_param_u128,
+  env_shape_active_since,
+  env_shape_time_in,
+  env_shape_history,
   host_crypto_contract_address,
   host_crypto_ed25519_verify,
   host_crypto_secp256k1_verify,
@@ -508,6 +519,91 @@ export class L0Account {
     public creditBalance: u64,
     public dataEntryCount: u64
   ) {}
+}
+
+/**
+ * The active shape of a shape-shifting contract. The node selects it by the rules the
+ * contract declared. Each read fails the call when the contract has no shapes, or the
+ * active one has no parameter of that name and type.
+ */
+export namespace Shapes {
+  function read(len: i32, output: Uint8Array): Uint8Array {
+    assert(len >= 0, "shape read refused");
+    return output.slice(0, len);
+  }
+
+  /** The active shape's name. */
+  export function current(): string {
+    const b = new Uint8Array(64);
+    const name = read(env_current_shape(b.dataStart), b);
+    return String.UTF8.decodeUnsafe(name.dataStart, name.length);
+  }
+
+  /** A u64 parameter; one above the largest i64 cannot be read. */
+  export function paramU64(name: string): u64 {
+    const n = String.UTF8.encode(name);
+    const v = env_shape_param_u64(changetype<usize>(n), n.byteLength);
+    assert(v >= 0, "shape parameter refused");
+    return v;
+  }
+
+  /** An i64 parameter. */
+  export function paramI64(name: string): i64 {
+    const n = String.UTF8.encode(name);
+    const v = env_shape_param_i64(changetype<usize>(n), n.byteLength);
+    assert(v != i64.MIN_VALUE, "shape parameter refused");
+    return v;
+  }
+
+  /** A bool parameter. */
+  export function paramBool(name: string): bool {
+    const n = String.UTF8.encode(name);
+    const v = env_shape_param_bool(changetype<usize>(n), n.byteLength);
+    assert(v >= 0, "shape parameter refused");
+    return v == 1;
+  }
+
+  /** A string parameter, at most 1024 bytes. */
+  export function paramString(name: string): string {
+    const n = String.UTF8.encode(name), b = new Uint8Array(1024);
+    const v = read(env_shape_param_string(changetype<usize>(n), n.byteLength, b.dataStart), b);
+    return String.UTF8.decodeUnsafe(v.dataStart, v.length);
+  }
+
+  /** A bytes parameter, at most 4096 bytes. */
+  export function paramBytes(name: string): Uint8Array {
+    const n = String.UTF8.encode(name), b = new Uint8Array(4096);
+    return read(env_shape_param_bytes(changetype<usize>(n), n.byteLength, b.dataStart), b);
+  }
+
+  /** A u128 parameter. */
+  export function paramU128(name: string): U256 {
+    const n = String.UTF8.encode(name), b = new Uint8Array(32);
+    assert(env_shape_param_u128(changetype<usize>(n), n.byteLength, b.dataStart + 16) >= 0, "shape parameter refused");
+    return U256.fromBeBytes(b);
+  }
+
+  /** The block the active shape was activated at. */
+  export function activeSince(): u64 {
+    const v = env_shape_active_since();
+    assert(v >= 0, "shape read refused");
+    return v;
+  }
+
+  /** The blocks the contract has spent in the named shape. */
+  export function timeIn(shape: string): u64 {
+    const n = String.UTF8.encode(shape);
+    const v = env_shape_time_in(changetype<usize>(n), n.byteLength);
+    assert(v >= 0, "shape read refused");
+    return v;
+  }
+
+  /** The last count changes of shape as a JSON array, newest last. */
+  export function historyJson(count: i32): string {
+    const b = new Uint8Array(4096);
+    const v = read(env_shape_history(count, b.dataStart), b);
+    return String.UTF8.decodeUnsafe(v.dataStart, v.length);
+  }
 }
 
 /** The account types L0.getAccount answers and L0.createAccount takes. */
@@ -1124,6 +1220,17 @@ export namespace Crypto {
       proof.dataStart, proof.length, operator.dataStart, operator.length, output.dataStart
     );
     return result == 1 ? output : null;
+  }
+
+  /**
+   * Verify the proof a JSON request describes. Its system is groth16, groth16-batch,
+   * plonk, bbs-signature, bbs-proof, vc or vp; docs/as-api.md lists the fields each one
+   * reads. A request the node cannot read is false.
+   */
+  export function zkpVerify(requestJson: string): bool {
+    const request = String.UTF8.encode(requestJson);
+    const output = new Uint8Array(1);
+    return host_zkp_verify(changetype<usize>(request), request.byteLength, output.dataStart) == 1 && output[0] == 1;
   }
 
   /**

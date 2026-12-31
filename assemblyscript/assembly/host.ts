@@ -902,3 +902,118 @@ export declare function host_governance_get_evidence(
   output_ptr: usize,
   output_max: u32
 ): i32;
+
+// CREDENTIALS AND PROOFS.
+
+/** The state of a credential ("active", "revoked", ...): its length, -1 when there is none. Needs credential:verify. */
+// @ts-ignore: decorator
+@external("infrix", "host_credential_status")
+export declare function host_credential_status(
+  id_ptr: usize,
+  id_len: u32,
+  output_ptr: usize
+): i32;
+
+/**
+ * Whether a credential is of the required type and not revoked, as JSON: valid,
+ * credentialId, credentialType, state, reason. Returns its length. Needs credential:verify.
+ */
+// @ts-ignore: decorator
+@external("infrix", "host_verify_credential")
+export declare function host_verify_credential(
+  id_ptr: usize,
+  id_len: u32,
+  type_ptr: usize,
+  type_len: u32,
+  output_ptr: usize
+): i32;
+
+/** Verify the proof a JSON request describes; writes one byte, 1 when it verified. Needs crypto:verify. */
+// @ts-ignore: decorator
+@external("infrix", "host_zkp_verify")
+export declare function host_zkp_verify(
+  request_ptr: usize,
+  request_len: u32,
+  output_ptr: usize
+): i32;
+
+// SHAPES. A contract that declares shapes reads the active one, which the node selects.
+
+/** The active shape's name: its length, or a negative code. */
+// @ts-ignore: decorator
+@external("infrix", "env_current_shape")
+export declare function env_current_shape(
+  output_ptr: usize
+): i32;
+
+/** A u64 parameter of the active shape; negative when it has none of that name and type. */
+// @ts-ignore: decorator
+@external("infrix", "env_shape_param_u64")
+export declare function env_shape_param_u64(
+  name_ptr: usize,
+  name_len: u32
+): i64;
+
+/** An i64 parameter of the active shape; the least i64 when it has none. */
+// @ts-ignore: decorator
+@external("infrix", "env_shape_param_i64")
+export declare function env_shape_param_i64(
+  name_ptr: usize,
+  name_len: u32
+): i64;
+
+/** A bool parameter of the active shape: 1, 0 or a negative code. */
+// @ts-ignore: decorator
+@external("infrix", "env_shape_param_bool")
+export declare function env_shape_param_bool(
+  name_ptr: usize,
+  name_len: u32
+): i32;
+
+/** A string parameter of the active shape: its length, or a negative code. */
+// @ts-ignore: decorator
+@external("infrix", "env_shape_param_string")
+export declare function env_shape_param_string(
+  name_ptr: usize,
+  name_len: u32,
+  output_ptr: usize
+): i32;
+
+/** A bytes parameter of the active shape: its length, or a negative code. */
+// @ts-ignore: decorator
+@external("infrix", "env_shape_param_bytes")
+export declare function env_shape_param_bytes(
+  name_ptr: usize,
+  name_len: u32,
+  output_ptr: usize
+): i32;
+
+/** A u128 parameter of the active shape, 16 big-endian bytes, or a negative code. */
+// @ts-ignore: decorator
+@external("infrix", "env_shape_param_u128")
+export declare function env_shape_param_u128(
+  name_ptr: usize,
+  name_len: u32,
+  output_ptr: usize
+): i32;
+
+/** The block the active shape was activated at, or a negative code. */
+// @ts-ignore: decorator
+@external("infrix", "env_shape_active_since")
+export declare function env_shape_active_since(): i64;
+
+/** The blocks spent in the named shape, or a negative code. */
+// @ts-ignore: decorator
+@external("infrix", "env_shape_time_in")
+export declare function env_shape_time_in(
+  name_ptr: usize,
+  name_len: u32
+): i64;
+
+/** The last count changes of shape as JSON: its length, or a negative code. */
+// @ts-ignore: decorator
+@external("infrix", "env_shape_history")
+export declare function env_shape_history(
+  count: i32,
+  output_ptr: usize
+): i32;

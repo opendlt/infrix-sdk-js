@@ -12,6 +12,8 @@ import {
   host_object_query,
   host_capability_query,
   host_approvals_satisfied,
+  host_credential_status,
+  host_verify_credential,
   host_policy_evaluate,
   host_governance_get_intent_status,
   host_governance_create_object,
@@ -237,6 +239,32 @@ export namespace Governance {
     const output = new Uint8Array(MAX_OUTPUT_SIZE);
     const len = host_capability_query(changetype<usize>(identityBytes), identityBytes.byteLength, output.dataStart);
     return len < 0 ? null : output.slice(0, len);
+  }
+
+  /** A credential's state ("active", "revoked", ...); null when there is no such credential (credential:verify). */
+  export function credentialStatus(id: string): string | null {
+    const idBytes = String.UTF8.encode(id);
+    const output = new Uint8Array(MAX_STATUS_SIZE);
+    const len = host_credential_status(changetype<usize>(idBytes), idBytes.byteLength, output.dataStart);
+    return len < 0 ? null : String.UTF8.decodeUnsafe(output.dataStart, len);
+  }
+
+  /**
+   * Whether a credential is of requiredType and not revoked, as JSON: valid, credentialId,
+   * credentialType, state and, when it is not valid, the reason (credential:verify).
+   */
+  export function verifyCredentialJson(id: string, requiredType: string): string | null {
+    const idBytes = String.UTF8.encode(id);
+    const typeBytes = String.UTF8.encode(requiredType);
+    const output = new Uint8Array(MAX_OUTPUT_SIZE);
+    const len = host_verify_credential(
+      changetype<usize>(idBytes),
+      idBytes.byteLength,
+      changetype<usize>(typeBytes),
+      typeBytes.byteLength,
+      output.dataStart
+    );
+    return len < 0 ? null : String.UTF8.decodeUnsafe(output.dataStart, len);
   }
 
   /** Whether every approval the executing plan needs is given. Any answer but a definite yes is false. */

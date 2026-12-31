@@ -72,6 +72,8 @@ const reads = [
   [26, ['workflow', '{"state":"open"}'], [], ['s', 's', 'o'], 'host_object_query', ['workflow', '{"state":"open"}'], '[]'],
   [31, [A, H], [], ['s', 32, 'o'], 'host_l0_get_data', [A, H], 'an entry'],
   [35, [A, 'input'], [], ['s', 's', 'o'], 'host_delegate_call', [A, 'input'], 'an answer'],
+  [36, ['cred-1'], [], ['s', 'o'], 'host_credential_status', ['cred-1'], 'revoked'],
+  [37, ['cred-1', 'kyc'], [], ['s', 's', 'o'], 'host_verify_credential', ['cred-1', 'kyc'], '{"valid":false}'],
   [27, [A], [], ['s', 'o'], 'host_capability_query', [A], '[{"id":1}]'],
 ];
 for (const [op, inputs, nums, shape, name, args, write] of reads) {
@@ -162,6 +164,34 @@ test('an account and an authority are read from the record the node writes', asy
   assert.equal((await call(32, [A], [], ['s', 'o'], -1, record)).result, -1);
 });
 
+test('a proof verified only when the host ran the check and it wrote 1', async () => {
+  for (const [code, byte, want] of [[1, 1, 1], [1, 0, 0], [0, 1, 0], [-1, 1, 0]]) {
+    const r = await call(38, ['{"system":"plonk"}'], [], ['s', 'o'], code, Buffer.from([byte]));
+    assert.deepEqual([r.calls, r.result], [[['host_zkp_verify', '{"system":"plonk"}']], want], `${code} ${byte}`);
+  }
+});
+
+test('a shape is read as the node answers it, and a refused read fails the call', async () => {
+  const least = -(2n ** 63n);
+  for (const [op, inputs, nums, shape, name, args, code, write, want, refused] of [
+    [39, [], [], ['o'], 'env_current_shape', [], 6, 'growth', 'growth', -11],
+    [40, ['ltv'], [], ['s'], 'env_shape_param_u64', ['ltv'], 75n, '', 75, -1n],
+    [41, ['delta'], [], ['s'], 'env_shape_param_i64', ['delta'], -5n, '', -5, least],
+    [42, ['on'], [], ['s'], 'env_shape_param_bool', ['on'], 1, '', 1, -1],
+    [42, ['on'], [], ['s'], 'env_shape_param_bool', ['on'], 0, '', 0, -1],
+    [43, ['model'], [], ['s', 'o'], 'env_shape_param_string', ['model'], 5, 'curve', 'curve', -1],
+    [44, ['blob'], [], ['s', 'o'], 'env_shape_param_bytes', ['blob'], 3, 'xyz', 'xyz', -1],
+    [45, ['cap'], [], ['s', 'o'], 'env_shape_param_u128', ['cap'], 16, 'c'.repeat(16), '\0'.repeat(16) + 'c'.repeat(16), -1],
+    [46, [], [], [], 'env_shape_active_since', [], 90n, '', 90, -11n],
+    [47, ['growth'], [], ['s'], 'env_shape_time_in', ['growth'], 12n, '', 12, -1n],
+    [48, [], [5], ['n', 'o'], 'env_shape_history', [5], 2, '[]', '[]', -11],
+  ]) {
+    const r = await call(op, inputs, nums, shape, code, write);
+    assert.deepEqual([r.calls, typeof want === 'string' ? r.text() : r.result], [[[name, ...args]], want], name);
+    await assert.rejects(call(op, inputs, nums, shape, refused, write), WebAssembly.RuntimeError, `${name} refused`);
+  }
+});
+
 test('a slot base that is not 32 bytes never reaches the host', async () => {
   for (const op of [0, 1]) {
     const r = await call(op, ['short', 'key'], [], [], 32);
@@ -170,8 +200,8 @@ test('a slot base that is not 32 bytes never reaches the host', async () => {
 });
 
 test('every import host.ts declares is reached by a wrapper', () => {
-  const declared = [...readFileSync(join(root, 'assembly', 'host.ts'), 'utf8').matchAll(/export declare function (host_\w+)/g)].map((m) => m[1]);
+  const declared = [...readFileSync(join(root, 'assembly', 'host.ts'), 'utf8').matchAll(/export declare function (\w+)/g)].map((m) => m[1]);
   const wrappers = ['sdk.ts', 'governance.ts'].map((f) => readFileSync(join(root, 'assembly', f), 'utf8')).join('\n');
-  assert.ok(declared.length > 80);
+  assert.ok(declared.length > 100);
   assert.deepEqual(declared.filter((n) => !wrappers.includes(`${n}(`)), []);
 });
