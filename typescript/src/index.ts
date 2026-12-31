@@ -1038,10 +1038,27 @@ export interface MissionSystemMetrics {
   total_gas_this_block: number;
 }
 
+/** Where the node also sends its contracts' log (its `logSinks` section), and what that destination has taken since the node booted. */
+export interface MissionLogSink {
+  name: string;
+  kind: string;
+  destination: string;
+  /** The least serious level sent. */
+  level: string;
+  sent: number;
+  dropped: number;
+  waiting: number;
+  /** Why the destination cannot be reached now; absent when it can. */
+  failure?: string;
+  /** The last entries sent, of the contracts the reader may see. */
+  recent?: { contract: string; message: string }[];
+}
+
 export interface MissionSystemAnswer {
   system: MissionSystemMetrics;
   contractCount: number;
   scope: string;
+  logSinks: MissionLogSink[];
 }
 
 /** What GET /v4/mission/contracts/{contract} answers: every member the route declares. */

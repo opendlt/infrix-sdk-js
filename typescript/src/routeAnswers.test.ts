@@ -92,9 +92,11 @@ test('client.mission is a constructed MissionClient, and global() and systemAler
   assert.equal(typeof probe.mission.global, 'function');
   assert.equal(typeof probe.mission.systemAlerts, 'function');
 
-  const system = { scope: 'system-wide (privileged)', contractCount: 1, system: { block_height: 10, contracts_total: 1 } };
+  const logSinks = [{ name: 'ops', kind: 'syslog', destination: 'logs.example:6514', level: 'warn', sent: 2, dropped: 0, waiting: 1, failure: 'no route to host' }];
+  const system = { scope: 'system-wide (privileged)', contractCount: 1, system: { block_height: 10, contracts_total: 1 }, logSinks };
   const g = await recordingRequests(system, (c) => c.mission.global());
   assert.deepEqual(g.got, system);
+  assert.equal(g.got.logSinks[0].failure, 'no route to host');
   assert.equal(g.sent.length, 1);
   assert.match(g.sent[0], /mission\.global/, 'global() must ask for the system route, not another');
 
