@@ -54,6 +54,9 @@
 // =============================================================================
 
 // Governance module is the canonical first contact with Infrix.
+import { ABI, Env, Storage } from "./sdk";
+import { ErrorCode } from "./types";
+
 export { Governance } from "./governance";
 
 // Cross-cutting governance enums (wire-compatible with TS / Rust SDKs).
@@ -88,6 +91,10 @@ export {
   StorageMap,
   Env,
   L0,
+  L0Account,
+  Shapes,
+  L0Authority,
+  AccountType,
   Events,
   Crypto,
   Calls,
@@ -122,18 +129,19 @@ export {
 // =============================================================================
 
 /**
- * ACU-20 Function Selectors
+ * ACU-20 function selectors: Utils.functionSelector of each function's name, which is
+ * how the node and the Rust SDK dispatch ("transfer", "balance_of", ...).
  */
 export namespace ACU20 {
-  export const NAME_SELECTOR: u32 = 0x06fdde03;
-  export const SYMBOL_SELECTOR: u32 = 0x95d89b41;
-  export const DECIMALS_SELECTOR: u32 = 0x313ce567;
-  export const TOTAL_SUPPLY_SELECTOR: u32 = 0x18160ddd;
-  export const BALANCE_OF_SELECTOR: u32 = 0x70a08231;
-  export const TRANSFER_SELECTOR: u32 = 0xa9059cbb;
-  export const APPROVE_SELECTOR: u32 = 0x095ea7b3;
-  export const ALLOWANCE_SELECTOR: u32 = 0xdd62ed3e;
-  export const TRANSFER_FROM_SELECTOR: u32 = 0x23b872dd;
+  export const NAME_SELECTOR: u32 = 0x8d39bde6;
+  export const SYMBOL_SELECTOR: u32 = 0xf3fb51d1;
+  export const DECIMALS_SELECTOR: u32 = 0x19765a2d;
+  export const TOTAL_SUPPLY_SELECTOR: u32 = 0x60eb0e3d;
+  export const BALANCE_OF_SELECTOR: u32 = 0xff2f12fd;
+  export const TRANSFER_SELECTOR: u32 = 0xe2857f86;
+  export const APPROVE_SELECTOR: u32 = 0xcf903bba;
+  export const ALLOWANCE_SELECTOR: u32 = 0xda38a015;
+  export const TRANSFER_FROM_SELECTOR: u32 = 0x8559b297;
 
   // Event signatures
   export const TRANSFER_EVENT: u32 = 0xddf252ad;
@@ -145,18 +153,18 @@ export namespace ACU20 {
 // =============================================================================
 
 /**
- * ACU-721 Function Selectors
+ * ACU-721 function selectors, formed as the ACU-20 ones are.
  */
 export namespace ACU721 {
-  export const OWNER_OF_SELECTOR: u32 = 0x6352211e;
-  export const BALANCE_OF_SELECTOR: u32 = 0x70a08231;
-  export const APPROVE_SELECTOR: u32 = 0x095ea7b3;
-  export const GET_APPROVED_SELECTOR: u32 = 0x081812fc;
-  export const SET_APPROVAL_FOR_ALL_SELECTOR: u32 = 0xa22cb465;
-  export const IS_APPROVED_FOR_ALL_SELECTOR: u32 = 0xe985e9c5;
-  export const TRANSFER_FROM_SELECTOR: u32 = 0x23b872dd;
-  export const SAFE_TRANSFER_FROM_SELECTOR: u32 = 0x42842e0e;
-  export const TOKEN_URI_SELECTOR: u32 = 0xc87b56dd;
+  export const OWNER_OF_SELECTOR: u32 = 0x1e7c2234;
+  export const BALANCE_OF_SELECTOR: u32 = 0xff2f12fd;
+  export const APPROVE_SELECTOR: u32 = 0xcf903bba;
+  export const GET_APPROVED_SELECTOR: u32 = 0xc14704e7;
+  export const SET_APPROVAL_FOR_ALL_SELECTOR: u32 = 0x34af4ad3;
+  export const IS_APPROVED_FOR_ALL_SELECTOR: u32 = 0xf14751a1;
+  export const TRANSFER_FROM_SELECTOR: u32 = 0x8559b297;
+  export const SAFE_TRANSFER_FROM_SELECTOR: u32 = 0xa26937d7;
+  export const TOKEN_URI_SELECTOR: u32 = 0xd1ef126f;
 
   // Event signatures
   export const TRANSFER_EVENT: u32 = 0xddf252ad;
@@ -195,23 +203,27 @@ export function getCallData(input: Uint8Array): Uint8Array {
   return data;
 }
 
-/**
- * Encode return data
- */
+/** The bytes a call answers, as they are. */
 export function encodeReturn(data: Uint8Array): Uint8Array {
   return data;
 }
 
-/**
- * Encode error return
- */
+/** An error code as 4 bytes, for data that carries one. To refuse a call, use Contract.refuse. */
 export function encodeError(errorCode: u32): Uint8Array {
-  const result = new Uint8Array(4);
-  result[0] = <u8>(errorCode >> 24);
-  result[1] = <u8>(errorCode >> 16);
-  result[2] = <u8>(errorCode >> 8);
-  result[3] = <u8>errorCode;
-  return result;
+  return ABI.encodeU32(errorCode);
+}
+
+/** The most a call may answer: the node hands a contract an output buffer of this size. */
+export const MAX_RETURN_SIZE: i32 = 4096;
+
+/** The body of a contract's __alloc export: the node puts a call's input and output here. */
+export function abiAlloc(size: i32): i32 {
+  return size <= 0 ? 0 : <i32>heap.alloc(<usize>size);
+}
+
+/** The body of a contract's __free export. */
+export function abiFree(ptr: i32): void {
+  if (ptr != 0) heap.free(<usize>ptr);
 }
 
 // =============================================================================
@@ -219,27 +231,68 @@ export function encodeError(errorCode: u32): Uint8Array {
 // =============================================================================
 
 /**
- * Base class for contract implementation
- *
- * @example
- * ```typescript
- * class MyToken extends Contract {
- *   dispatch(selector: u32, data: Uint8Array): Uint8Array {
- *     switch (selector) {
- *       case ACU20.BALANCE_OF_SELECTOR:
- *         return this.balanceOf(data);
- *       case ACU20.TRANSFER_SELECTOR:
- *         return this.transfer(data);
- *       default:
- *         return encodeError(ErrorCode.UNKNOWN_FUNCTION);
- *     }
- *   }
- * }
- * ```
+ * Base class of a contract: dispatch answers each function by its selector, and serve is
+ * the entry point the node calls. See examples/token for a whole contract, with the three
+ * exports every contract needs and the contract.json its build reads.
  */
 export abstract class Contract {
+  private refusal: u32 = 0;
+
   /**
-   * Dispatch a function call based on selector
+   * The body of the contract's __infrix_call export. Answers the length of what it wrote
+   * at outPtr, or the negative ErrorCode of a refused call.
+   */
+  serve(inPtr: i32, inLen: i32, outPtr: i32): i32 {
+    const input = new Uint8Array(inLen);
+    memory.copy(input.dataStart, <usize>inPtr, <usize>inLen);
+    this.refusal = 0;
+    if (inLen < 4) return -(<i32>ErrorCode.INVALID_INPUT);
+    const answer = this.call(input);
+    if (this.refusal != 0) return -(<i32>this.refusal);
+    if (answer.length > MAX_RETURN_SIZE) return -(<i32>ErrorCode.BUFFER_TOO_SMALL);
+    memory.copy(<usize>outPtr, answer.dataStart, <usize>answer.length);
+    return answer.length;
+  }
+
+  /** Refuse the call with an ErrorCode: return this from dispatch. */
+  protected refuse(errorCode: u32): Uint8Array {
+    this.refusal = errorCode;
+    return new Uint8Array(0);
+  }
+
+  /** The storage key that records the contract's initialization. */
+  protected initializedKey: string = "__initialized";
+
+  /** Whether markInitialized was called. */
+  isInitialized(): bool {
+    return Storage.hasString(this.initializedKey);
+  }
+
+  /** Record that the contract is initialized. */
+  markInitialized(): void {
+    Storage.setString(this.initializedKey, "1");
+  }
+
+  /** Revert unless the contract is initialized. */
+  requireInitialized(): void {
+    Env.assert(this.isInitialized(), "Not initialized");
+  }
+
+  /** Revert when the contract is already initialized. */
+  requireNotInitialized(): void {
+    Env.assert(!this.isInitialized(), "Already initialized");
+  }
+
+  /** Revert unless the caller is the contract's owner. */
+  onlyOwner(): void {
+    const owner = Env.owner();
+    Env.assert(!owner.isEmpty() && Env.caller().eq(owner), "Caller is not the owner");
+  }
+
+  /**
+   * Answer one function: data holds its encoded arguments (ABI.decode...), and the answer
+   * is its encoded return. The constructor's selector is 0; every other function's is
+   * Utils.functionSelector of its name.
    */
   abstract dispatch(selector: u32, data: Uint8Array): Uint8Array;
 

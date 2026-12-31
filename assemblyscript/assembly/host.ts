@@ -244,7 +244,7 @@ export declare function host_crypto_ed25519_verify(
   pubkey_ptr: usize
 ): i32;
 
-/** Verify secp256k1 signature. Returns 1 if valid, 0 if invalid. */
+/** Verify a secp256k1 signature over the SHA-256 of the message (the host hashes it). Returns 1 if valid, 0 if invalid. */
 // @ts-ignore: decorator
 @external("infrix", "host_crypto_secp256k1_verify")
 export declare function host_crypto_secp256k1_verify(
@@ -273,6 +273,391 @@ export declare function host_crypto_bls12_381_verify(
   msg_len: u32,
   sig_ptr: usize,
   pubkey_ptr: usize
+): i32;
+
+/** Compute SHA-512 hash (64 bytes output) */
+// @ts-ignore: decorator
+@external("infrix", "host_crypto_sha512")
+export declare function host_crypto_sha512(
+  data_ptr: usize,
+  data_len: u32,
+  output_ptr: usize
+): void;
+
+/** Compute SHA3-512 hash (64 bytes output) */
+// @ts-ignore: decorator
+@external("infrix", "host_crypto_sha3_512")
+export declare function host_crypto_sha3_512(
+  data_ptr: usize,
+  data_len: u32,
+  output_ptr: usize
+): void;
+
+/** Compute Blake2b-512 hash (64 bytes output) */
+// @ts-ignore: decorator
+@external("infrix", "host_crypto_blake2b_512")
+export declare function host_crypto_blake2b_512(
+  data_ptr: usize,
+  data_len: u32,
+  output_ptr: usize
+): void;
+
+/** SHA-256 over the segments of a (ptr u32, len u32) table, one after another (32 bytes output). Up to 1024 segments. */
+// @ts-ignore: decorator
+@external("infrix", "host_crypto_sha256_multi")
+export declare function host_crypto_sha256_multi(
+  table_ptr: usize,
+  count: u32,
+  output_ptr: usize
+): void;
+
+/** Keccak-256 over the segments of a (ptr u32, len u32) table, one after another (32 bytes output). Up to 1024 segments. */
+// @ts-ignore: decorator
+@external("infrix", "host_crypto_keccak256_multi")
+export declare function host_crypto_keccak256_multi(
+  table_ptr: usize,
+  count: u32,
+  output_ptr: usize
+): void;
+
+/** Compute HMAC-SHA256 (32 bytes output) */
+// @ts-ignore: decorator
+@external("infrix", "host_crypto_hmac_sha256")
+export declare function host_crypto_hmac_sha256(
+  key_ptr: usize,
+  key_len: u32,
+  msg_ptr: usize,
+  msg_len: u32,
+  output_ptr: usize
+): void;
+
+/** Derive output_len bytes (1 to 8160) with HKDF-SHA256. Returns output_len, or -1 for a length out of range. */
+// @ts-ignore: decorator
+@external("infrix", "host_crypto_hkdf_sha256")
+export declare function host_crypto_hkdf_sha256(
+  ikm_ptr: usize,
+  ikm_len: u32,
+  salt_ptr: usize,
+  salt_len: u32,
+  info_ptr: usize,
+  info_len: u32,
+  output_ptr: usize,
+  output_len: u32
+): i32;
+
+/** Verify an Ed25519 signature over a 32-byte digest. Returns 1 if valid, 0 if invalid. */
+// @ts-ignore: decorator
+@external("infrix", "host_crypto_ed25519_verify_hash")
+export declare function host_crypto_ed25519_verify_hash(
+  digest_ptr: usize,
+  sig_ptr: usize,
+  pubkey_ptr: usize
+): i32;
+
+/** Verify one aggregate BLS12-381 signature of count 48-byte keys over the (ptr, len) table of messages. Returns 1 if valid, 0 if invalid, -1 when refused (no signer, more than 1024, or a repeated message). */
+// @ts-ignore: decorator
+@external("infrix", "host_crypto_bls12_381_verify_aggregate")
+export declare function host_crypto_bls12_381_verify_aggregate(
+  pubkeys_ptr: usize,
+  table_ptr: usize,
+  count: u32,
+  sig_ptr: usize
+): i32;
+
+/** Verify a leaf at an index under a binary SHA-256 root. Returns 1 if valid, 0 if invalid, -1 for a depth over 64. */
+// @ts-ignore: decorator
+@external("infrix", "host_crypto_merkle_verify")
+export declare function host_crypto_merkle_verify(
+  root_ptr: usize,
+  leaf_ptr: usize,
+  index: u64,
+  siblings_ptr: usize,
+  depth: u32
+): i32;
+
+/** Verify a plasma proof against the operator key the caller trusts, writing root, leaf and index (72 bytes). Returns 1 if valid, 0 if invalid, -1 if malformed. */
+// @ts-ignore: decorator
+@external("infrix", "host_crypto_plasma_verify")
+export declare function host_crypto_plasma_verify(
+  proof_ptr: usize,
+  proof_len: u32,
+  operator_ptr: usize,
+  operator_len: u32,
+  output_ptr: usize
+): i32;
+
+/** The address a deployment under an authority with a salt gets (up to 52 bytes output). Returns its length or a negative error. */
+// @ts-ignore: decorator
+@external("infrix", "host_crypto_contract_address")
+export declare function host_crypto_contract_address(
+  authority_ptr: usize,
+  authority_len: u32,
+  salt_ptr: usize,
+  salt_len: u32,
+  output_ptr: usize
+): i32;
+
+// =============================================================================
+// Execution frame, accounts, queued writes and object queries
+// =============================================================================
+
+/** Queue the creation of a data account. authorities is a list block (each item a little-endian u32 length and its bytes). */
+// @ts-ignore: decorator
+@external("infrix", "host_account_create_data")
+export declare function host_account_create_data(
+  url_ptr: usize,
+  url_len: u32,
+  authorities_ptr: usize,
+  authorities_len: u32
+): i32;
+
+/** Queue the creation of a token account. authorities is a list block. */
+// @ts-ignore: decorator
+@external("infrix", "host_account_create_token")
+export declare function host_account_create_token(
+  url_ptr: usize,
+  url_len: u32,
+  token_ptr: usize,
+  token_len: u32,
+  authorities_ptr: usize,
+  authorities_len: u32
+): i32;
+
+/** Read an account as JSON into output, at most output_cap bytes. Returns the length or a negative error. */
+// @ts-ignore: decorator
+@external("infrix", "host_account_record")
+export declare function host_account_record(
+  url_ptr: usize,
+  url_len: u32,
+  output_ptr: usize,
+  output_cap: u32
+): i32;
+
+/** Returns 1 when the executing plan's approvals are all given, 0 when not. */
+// @ts-ignore: decorator
+@external("infrix", "host_approvals_satisfied")
+export declare function host_approvals_satisfied(): i32;
+
+/** Queue adding an authority to an account. Returns 0 or a negative error. */
+// @ts-ignore: decorator
+@external("infrix", "host_authority_add")
+export declare function host_authority_add(
+  url_ptr: usize,
+  url_len: u32,
+  authority_ptr: usize,
+  authority_len: u32
+): i32;
+
+/** Returns 1 when this contract is an authority of the account, 0 when not, or a negative error. */
+// @ts-ignore: decorator
+@external("infrix", "host_authority_is_contract")
+export declare function host_authority_is_contract(
+  url_ptr: usize,
+  url_len: u32
+): i32;
+
+/** Queue removing an authority from an account. Returns 0 or a negative error. */
+// @ts-ignore: decorator
+@external("infrix", "host_authority_remove")
+export declare function host_authority_remove(
+  url_ptr: usize,
+  url_len: u32,
+  authority_ptr: usize,
+  authority_len: u32
+): i32;
+
+/** Read a key page's signers and thresholds as JSON. Returns the length or a negative error. */
+// @ts-ignore: decorator
+@external("infrix", "host_authority_signers")
+export declare function host_authority_signers(
+  url_ptr: usize,
+  url_len: u32,
+  output_ptr: usize,
+  output_cap: u32
+): i32;
+
+/** Read the capability grants an identity holds as JSON. Returns the length or a negative error. */
+// @ts-ignore: decorator
+@external("infrix", "host_capability_query")
+export declare function host_capability_query(
+  grantee_ptr: usize,
+  grantee_len: u32,
+  output_ptr: usize
+): i32;
+
+/** Queue the first entry of a lite data account, writing its address. Returns the length or a negative error. */
+// @ts-ignore: decorator
+@external("infrix", "host_data_create_lite")
+export declare function host_data_create_lite(
+  parts_ptr: usize,
+  parts_len: u32,
+  out_ptr: usize,
+  out_max: u32
+): i32;
+
+/** Queue one entry of a data account. parts is a list block. Returns 0 or a negative error. */
+// @ts-ignore: decorator
+@external("infrix", "host_data_write")
+export declare function host_data_write(
+  url_ptr: usize,
+  url_len: u32,
+  parts_ptr: usize,
+  parts_len: u32,
+  memo_ptr: usize,
+  memo_len: u32,
+  scratch: u32
+): i32;
+
+/** Queue one entry written by from to a lite data account. Returns 0 or a negative error. */
+// @ts-ignore: decorator
+@external("infrix", "host_data_write_to")
+export declare function host_data_write_to(
+  from_ptr: usize,
+  from_len: u32,
+  to_ptr: usize,
+  to_len: u32,
+  parts_ptr: usize,
+  parts_len: u32
+): i32;
+
+/** How deep the current call stands: 0 for the called contract. */
+// @ts-ignore: decorator
+@external("infrix", "host_env_call_depth")
+export declare function host_env_call_depth(): i32;
+
+/** Read the call record as JSON. Returns its length. */
+// @ts-ignore: decorator
+@external("infrix", "host_env_call_info")
+export declare function host_env_call_info(
+  output_ptr: usize
+): i32;
+
+/** Read the hash of the code an address holds. Returns 32, or another value when it holds none. */
+// @ts-ignore: decorator
+@external("infrix", "host_env_code_hash")
+export declare function host_env_code_hash(
+  url_ptr: usize,
+  url_len: u32,
+  output_ptr: usize
+): i32;
+
+/** The size of the code an address holds, 0 for none, negative for a malformed address. */
+// @ts-ignore: decorator
+@external("infrix", "host_env_code_size")
+export declare function host_env_code_size(
+  url_ptr: usize,
+  url_len: u32
+): i64;
+
+/** The gas limit of this execution. */
+// @ts-ignore: decorator
+@external("infrix", "host_env_gas_limit")
+export declare function host_env_gas_limit(): u64;
+
+/** Gas consumed so far. */
+// @ts-ignore: decorator
+@external("infrix", "host_env_gas_used")
+export declare function host_env_gas_used(): u64;
+
+/** Returns 1 only inside a complete governed intent and plan step. */
+// @ts-ignore: decorator
+@external("infrix", "host_env_is_governed")
+export declare function host_env_is_governed(): i32;
+
+/** Returns 1 when this frame may not write. */
+// @ts-ignore: decorator
+@external("infrix", "host_env_is_read_only")
+export declare function host_env_is_read_only(): i32;
+
+/** Read the transaction record as JSON. Returns its length. */
+// @ts-ignore: decorator
+@external("infrix", "host_env_tx_info")
+export declare function host_env_tx_info(
+  output_ptr: usize
+): i32;
+
+/** Queue adding a key to a key page by its 32-byte hash. Returns 0 or a negative error. */
+// @ts-ignore: decorator
+@external("infrix", "host_key_page_add_key")
+export declare function host_key_page_add_key(
+  page_ptr: usize,
+  page_len: u32,
+  key_hash_ptr: usize,
+  delegate_ptr: usize,
+  delegate_len: u32
+): i32;
+
+/** Queue removing a key from a key page. Returns 0 or a negative error. */
+// @ts-ignore: decorator
+@external("infrix", "host_key_page_remove_key")
+export declare function host_key_page_remove_key(
+  page_ptr: usize,
+  page_len: u32,
+  key_hash_ptr: usize
+): i32;
+
+/** Queue setting (or clearing, with length 0) the delegate of a key's entry. Returns 0 or a negative error. */
+// @ts-ignore: decorator
+@external("infrix", "host_key_page_set_delegate")
+export declare function host_key_page_set_delegate(
+  page_ptr: usize,
+  page_len: u32,
+  key_hash_ptr: usize,
+  delegate_ptr: usize,
+  delegate_len: u32
+): i32;
+
+/** Queue setting a key page's thresholds; 0 leaves one as it is. Returns 0 or a negative error. */
+// @ts-ignore: decorator
+@external("infrix", "host_key_page_set_thresholds")
+export declare function host_key_page_set_thresholds(
+  page_ptr: usize,
+  page_len: u32,
+  accept: u64,
+  reject: u64,
+  response: u64
+): i32;
+
+/** Read a data account's entries as JSON. Returns the length or a negative error. */
+// @ts-ignore: decorator
+@external("infrix", "host_l0_get_data_range")
+export declare function host_l0_get_data_range(
+  url_ptr: usize,
+  url_len: u32,
+  start: u64,
+  count: u64,
+  output_ptr: usize,
+  output_cap: u32
+): i32;
+
+/** Query governed objects of a type by a JSON filter. Returns the length or a negative error. */
+// @ts-ignore: decorator
+@external("infrix", "host_object_query")
+export declare function host_object_query(
+  type_ptr: usize,
+  type_len: u32,
+  filter_ptr: usize,
+  filter_len: u32,
+  output_ptr: usize
+): i32;
+
+/** The slot of a mapping entry: keccak256(key, base). Returns 32 or a negative error. */
+// @ts-ignore: decorator
+@external("infrix", "host_storage_slot")
+export declare function host_storage_slot(
+  base_ptr: usize,
+  key_ptr: usize,
+  key_len: u32,
+  output_ptr: usize
+): i32;
+
+/** The slot of an array element: keccak256(base) + index. Returns 32. */
+// @ts-ignore: decorator
+@external("infrix", "host_storage_slot_array")
+export declare function host_storage_slot_array(
+  base_ptr: usize,
+  index: u64,
+  output_ptr: usize
 ): i32;
 
 // =============================================================================
@@ -516,4 +901,119 @@ export declare function host_governance_get_evidence(
   intent_id_len: u32,
   output_ptr: usize,
   output_max: u32
+): i32;
+
+// CREDENTIALS AND PROOFS.
+
+/** The state of a credential ("active", "revoked", ...): its length, -1 when there is none. Needs credential:verify. */
+// @ts-ignore: decorator
+@external("infrix", "host_credential_status")
+export declare function host_credential_status(
+  id_ptr: usize,
+  id_len: u32,
+  output_ptr: usize
+): i32;
+
+/**
+ * Whether a credential is of the required type and not revoked, as JSON: valid,
+ * credentialId, credentialType, state, reason. Returns its length. Needs credential:verify.
+ */
+// @ts-ignore: decorator
+@external("infrix", "host_verify_credential")
+export declare function host_verify_credential(
+  id_ptr: usize,
+  id_len: u32,
+  type_ptr: usize,
+  type_len: u32,
+  output_ptr: usize
+): i32;
+
+/** Verify the proof a JSON request describes; writes one byte, 1 when it verified. Needs crypto:verify. */
+// @ts-ignore: decorator
+@external("infrix", "host_zkp_verify")
+export declare function host_zkp_verify(
+  request_ptr: usize,
+  request_len: u32,
+  output_ptr: usize
+): i32;
+
+// SHAPES. A contract that declares shapes reads the active one, which the node selects.
+
+/** The active shape's name: its length, or a negative code. */
+// @ts-ignore: decorator
+@external("infrix", "env_current_shape")
+export declare function env_current_shape(
+  output_ptr: usize
+): i32;
+
+/** A u64 parameter of the active shape; negative when it has none of that name and type. */
+// @ts-ignore: decorator
+@external("infrix", "env_shape_param_u64")
+export declare function env_shape_param_u64(
+  name_ptr: usize,
+  name_len: u32
+): i64;
+
+/** An i64 parameter of the active shape; the least i64 when it has none. */
+// @ts-ignore: decorator
+@external("infrix", "env_shape_param_i64")
+export declare function env_shape_param_i64(
+  name_ptr: usize,
+  name_len: u32
+): i64;
+
+/** A bool parameter of the active shape: 1, 0 or a negative code. */
+// @ts-ignore: decorator
+@external("infrix", "env_shape_param_bool")
+export declare function env_shape_param_bool(
+  name_ptr: usize,
+  name_len: u32
+): i32;
+
+/** A string parameter of the active shape: its length, or a negative code. */
+// @ts-ignore: decorator
+@external("infrix", "env_shape_param_string")
+export declare function env_shape_param_string(
+  name_ptr: usize,
+  name_len: u32,
+  output_ptr: usize
+): i32;
+
+/** A bytes parameter of the active shape: its length, or a negative code. */
+// @ts-ignore: decorator
+@external("infrix", "env_shape_param_bytes")
+export declare function env_shape_param_bytes(
+  name_ptr: usize,
+  name_len: u32,
+  output_ptr: usize
+): i32;
+
+/** A u128 parameter of the active shape, 16 big-endian bytes, or a negative code. */
+// @ts-ignore: decorator
+@external("infrix", "env_shape_param_u128")
+export declare function env_shape_param_u128(
+  name_ptr: usize,
+  name_len: u32,
+  output_ptr: usize
+): i32;
+
+/** The block the active shape was activated at, or a negative code. */
+// @ts-ignore: decorator
+@external("infrix", "env_shape_active_since")
+export declare function env_shape_active_since(): i64;
+
+/** The blocks spent in the named shape, or a negative code. */
+// @ts-ignore: decorator
+@external("infrix", "env_shape_time_in")
+export declare function env_shape_time_in(
+  name_ptr: usize,
+  name_len: u32
+): i64;
+
+/** The last count changes of shape as JSON: its length, or a negative code. */
+// @ts-ignore: decorator
+@external("infrix", "env_shape_history")
+export declare function env_shape_history(
+  count: i32,
+  output_ptr: usize
 ): i32;

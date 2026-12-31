@@ -3,6 +3,53 @@ import { genQuery } from './gen/runtime';
 
 const CONSUMPTION_ROUTE = 'GET /v4/billing/consumption';
 
+/** What prices are made of, in units of an IU (`unitsPerIU` of them make one), before assurance, congestion and priority. */
+export interface BillingParts {
+  /** The version of the governed fee schedule one outcome was priced by; 0 on a sum, whose outcomes may have had different ones. */
+  scheduleVersion: number;
+  baseFee: number;
+  stepFee: number;
+  approvalFee: number;
+  evidenceFee: number;
+  l0WriteFee: number;
+  computeFee: number;
+  dataFee: number;
+  /** The parts above, within the operation's own bounds or at its fixed price, before an exemption or a discount. */
+  price: number;
+  exemptionId?: string;
+  exempted?: number;
+  discounts?: { id: string; amount: number }[];
+  totalFee: number;
+}
+
+/** What a period's charges are made of, in all and day by day. */
+export interface BillingPeriodCost {
+  unitsPerIU: number;
+  outcomes: number;
+  parts: BillingParts;
+  /** The days (UTC) with a charge, earliest first. */
+  days: { dayStartUnix: number; outcomes: number; totalFee: number }[];
+  /** Charges of the period recorded before a charge kept its parts: they are in no sum here. */
+  unstated: number;
+}
+
+/** What several outcomes cost together: each in the order asked, and all of them part by part. */
+export interface BillingBatchCost {
+  unitsPerIU: number;
+  parts: BillingParts;
+  outcomes: BillingParts[];
+}
+
+/** The work an outcome does; it sets the base IU. */
+export interface BillingWork {
+  planSteps?: number;
+  approverRounds?: number;
+  evidenceSealed?: boolean;
+  anchorSubmitted?: boolean;
+  internalGas?: number;
+  dataBytes?: number;
+}
+
 /** What GET /v4/billing/consumption answers. */
 export interface BillingConsumption {
   payer: string;
@@ -10,6 +57,8 @@ export interface BillingConsumption {
   periodStartUnix: number;
   /** The metered IU the payer has been charged since that start. */
   consumedIU: number;
+  /** What those charges are made of. */
+  cost: BillingPeriodCost;
 }
 
 /** The version of the governed fee schedule a base price was read from, and what its rules took off, in millionths of an IU. */
@@ -55,14 +104,9 @@ export interface IntentBillingEntry {
 /** What POST /v4/billing/preview is asked: the work (`facts`) and the proof expected (`verdictInputs`). */
 export interface BillingPreviewInput {
   /** The work the outcome does; it sets the base IU. */
-  facts?: {
-    planSteps?: number;
-    approverRounds?: number;
-    evidenceSealed?: boolean;
-    anchorSubmitted?: boolean;
-    internalGas?: number;
-    dataBytes?: number;
-  };
+  facts?: BillingWork;
+  /** Up to 256 outcomes priced together; the quote then answers `batch`. */
+  batch?: { facts: BillingWork; operation?: string }[];
   /** The proof the outcome reaches; it sets the assurance class (an unknown evidence level derives the lowest). */
   verdictInputs?: {
     evidenceLevel?: string;
@@ -115,6 +159,8 @@ export interface BillingQuote {
   sponsorshipEvaluated: boolean;
   sponsorConfigId: string;
   sponsorRefusal: string;
+  /** What the outcomes of `batch` cost, when any were asked. */
+  batch?: BillingBatchCost;
 }
 
 /**
@@ -144,14 +190,17 @@ export class BillingSubClient extends SubClient {
    * node's default. The caller is the client's disclosure actor.
    */
   async preview(input: BillingPreviewInput = {}): Promise<BillingQuote> {
-    const { facts, verdictInputs, act, periodStartUnix } = input;
+    const { facts, verdictInputs, act, batch, periodStartUnix } = input;
     if (act !== undefined && (act.contracts ?? []).length !== (act.functions ?? []).length) {
       throw new Error('preview: act names a function for each contract (an empty string is an unnamed one)');
+    }
+    if (batch !== undefined && batch.length > 256) {
+      throw new Error('preview: at most 256 outcomes are priced together');
     }
     if (periodStartUnix !== undefined && (!Number.isInteger(periodStartUnix) || periodStartUnix < 0)) {
       throw new Error('preview: periodStartUnix must be a non-negative unix timestamp');
     }
-    return this.rest<BillingQuote>('POST', '/v4/billing/preview', { facts, verdictInputs, act, periodStartUnix });
+    return this.rest<BillingQuote>('POST', '/v4/billing/preview', { facts, verdictInputs, act, batch, periodStartUnix });
   }
 
   /** The billing entry for one intent. */

@@ -9,6 +9,11 @@
 import {
   host_intent_submit,
   host_object_read,
+  host_object_query,
+  host_capability_query,
+  host_approvals_satisfied,
+  host_credential_status,
+  host_verify_credential,
   host_policy_evaluate,
   host_governance_get_intent_status,
   host_governance_create_object,
@@ -210,6 +215,64 @@ export namespace Governance {
   }
 
   /**
+   * Query governed objects of a type by a JSON filter ("" for all): state, field
+   * and value, createdByIntentId, limit, offset. Answers a JSON array of the ones this contract may read, or
+   * null when refused.
+   */
+  export function queryObjects(objType: string, filterJson: string): Uint8Array | null {
+    const typeBytes = String.UTF8.encode(objType);
+    const filterBytes = String.UTF8.encode(filterJson);
+    const output = new Uint8Array(MAX_OUTPUT_SIZE);
+    const len = host_object_query(
+      changetype<usize>(typeBytes),
+      typeBytes.byteLength,
+      changetype<usize>(filterBytes),
+      filterBytes.byteLength,
+      output.dataStart
+    );
+    return len < 0 ? null : output.slice(0, len);
+  }
+
+  /** The capability grants an identity holds, as JSON; null when refused. */
+  export function capabilityGrants(identity: string): Uint8Array | null {
+    const identityBytes = String.UTF8.encode(identity);
+    const output = new Uint8Array(MAX_OUTPUT_SIZE);
+    const len = host_capability_query(changetype<usize>(identityBytes), identityBytes.byteLength, output.dataStart);
+    return len < 0 ? null : output.slice(0, len);
+  }
+
+  /** A credential's state ("active", "revoked", ...); null when there is no such credential (credential:verify). */
+  export function credentialStatus(id: string): string | null {
+    const idBytes = String.UTF8.encode(id);
+    const output = new Uint8Array(MAX_STATUS_SIZE);
+    const len = host_credential_status(changetype<usize>(idBytes), idBytes.byteLength, output.dataStart);
+    return len < 0 ? null : String.UTF8.decodeUnsafe(output.dataStart, len);
+  }
+
+  /**
+   * Whether a credential is of requiredType and not revoked, as JSON: valid, credentialId,
+   * credentialType, state and, when it is not valid, the reason (credential:verify).
+   */
+  export function verifyCredentialJson(id: string, requiredType: string): string | null {
+    const idBytes = String.UTF8.encode(id);
+    const typeBytes = String.UTF8.encode(requiredType);
+    const output = new Uint8Array(MAX_OUTPUT_SIZE);
+    const len = host_verify_credential(
+      changetype<usize>(idBytes),
+      idBytes.byteLength,
+      changetype<usize>(typeBytes),
+      typeBytes.byteLength,
+      output.dataStart
+    );
+    return len < 0 ? null : String.UTF8.decodeUnsafe(output.dataStart, len);
+  }
+
+  /** Whether every approval the executing plan needs is given. Any answer but a definite yes is false. */
+  export function approvalsSatisfied(): bool {
+    return host_approvals_satisfied() == 1;
+  }
+
+  /**
    * Get a governed object by type and ID, disclosure-gated: the contract is the
    * actor and the purpose is "operational", so fields it holds no grant for come
    * back redacted. Served by host_object_read (the name the platform exports).
@@ -389,7 +452,7 @@ export namespace Governance {
    * to do submits a child intent, which is approved like any other. The manifest
    * must declare "approval:read".
    *
-   * @param role - Role required for approvers
+   * @param role - Role required for approvers, or "" for approvers in any role
    * @param threshold - Number of distinct approvers needed (at least 1)
    * @returns true only when the requirement is met; false when it is not, and
    *   also when the host could not answer

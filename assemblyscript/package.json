@@ -3,11 +3,16 @@
   "version": "0.2.0",
   "description": "AssemblyScript SDK for Infrix smart contracts",
   "files": [
+    "index.ts",
     "assembly/**/*.ts",
     "!assembly/tests.ts",
     "build/release.js",
     "build/release.d.ts",
     "build/release.wasm",
+    "transform.mjs",
+    "examples/token/assembly/index.ts",
+    "examples/token/asconfig.json",
+    "examples/token/contract.json",
     "README.md",
     "LICENSE"
   ],
@@ -36,10 +41,14 @@
     "asbuild:release": "asc assembly/wasm-entry.ts --target release",
     "asbuild:probe": "asc test/submit-probe.ts --target probe",
     "asbuild:governance-probe": "asc test/governance-probe.ts --target governanceProbe",
+    "asbuild:crypto-probe": "asc test/crypto-probe.ts --target cryptoProbe",
+    "asbuild:account-probe": "asc test/account-probe.ts --target accountProbe",
+    "asbuild:value-probe": "asc test/value-probe.ts --target valueProbe",
+    "asbuild:api-examples": "asc test/api-examples.ts --target apiExamples",
     "asbuild": "npm run asbuild:debug && npm run asbuild:release",
     "build": "npm run asbuild",
     "prepack": "npm run asbuild:release",
-    "pretest": "npm run asbuild && npm run asbuild:probe && npm run asbuild:governance-probe",
+    "pretest": "npm run asbuild && npm run asbuild:probe && npm run asbuild:governance-probe && npm run asbuild:crypto-probe && npm run asbuild:account-probe && npm run asbuild:value-probe && npm run asbuild:api-examples",
     "test": "node --test --test-reporter=spec test/*.test.mjs"
   },
   "devDependencies": {
@@ -49,6 +58,7 @@
     ".": {
       "import": "./build/release.js",
       "types": "./build/release.d.ts"
-    }
+    },
+    "./transform": "./transform.mjs"
   }
 }

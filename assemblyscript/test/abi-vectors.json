@@ -1,0 +1,17 @@
+{
+  "arguments": [
+    {"type": "u32", "value": "7", "hex": "00000007"},
+    {"type": "u32", "value": "4294967295", "hex": "ffffffff"},
+    {"type": "u64", "value": "1000", "hex": "00000000000003e8"},
+    {"type": "u64", "value": "18446744073709551615", "hex": "ffffffffffffffff"},
+    {"type": "u256", "value": "0", "hex": "0000000000000000000000000000000000000000000000000000000000000000"},
+    {"type": "u256", "value": "340282366920938463463374607431768211457", "hex": "0000000000000000000000000000000100000000000000000000000000000001"},
+    {"type": "bool", "value": "true", "hex": "01"},
+    {"type": "bool", "value": "false", "hex": "00"},
+    {"type": "address", "value": "acc://bob.acme/tokens", "hex": "156163633a2f2f626f622e61636d652f746f6b656e73"},
+    {"type": "address", "value": "acc://xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.acme/tokens", "hex": "4e6163633a2f2f7878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878782e61636d652f746f6b656e73"},
+    {"type": "string", "value": "", "hex": "00000000"},
+    {"type": "string", "value": "héllo", "hex": "0000000668c3a96c6c6f"},
+    {"type": "bytes", "value": "00ff10", "hex": "0000000300ff10"}
+  ]
+}

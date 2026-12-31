@@ -64,6 +64,7 @@ test('billing.preview POSTs only the fields the route declares and returns the q
       facts: { planSteps: 3, anchorSubmitted: true },
       verdictInputs: { evidenceLevel: 'L3', anchored: true },
       act: { contracts: ['acc://shop.acme'], functions: ['buy'], priority: 'high' },
+      batch: [{ facts: { planSteps: 2 } }, { facts: { planSteps: 1 }, operation: 'CONTRACT_CALL' }],
       periodStartUnix: 1767225600,
     })
   );
@@ -73,6 +74,7 @@ test('billing.preview POSTs only the fields the route declares and returns the q
     facts: { planSteps: 3, anchorSubmitted: true },
     verdictInputs: { evidenceLevel: 'L3', anchored: true },
     act: { contracts: ['acc://shop.acme'], functions: ['buy'], priority: 'high' },
+    batch: [{ facts: { planSteps: 2 } }, { facts: { planSteps: 1 }, operation: 'CONTRACT_CALL' }],
     periodStartUnix: 1767225600,
   });
   assert.equal(r.seen.headers['X-Actor'], 'acc://reader.acme');
@@ -86,6 +88,7 @@ test('billing.preview POSTs only the fields the route declares and returns the q
 
 test('billing.preview refuses an impossible quote before sending it', async () => {
   await assert.rejects(() => against(quote, (c) => c.billing.preview({ act: { contracts: ['acc://shop.acme'] } })), /function for each contract/);
+  await assert.rejects(() => against(quote, (c) => c.billing.preview({ batch: new Array(257).fill({ facts: {} }) })), /at most 256/);
   await assert.rejects(() => against(quote, (c) => c.billing.preview({ periodStartUnix: -5 })), /periodStartUnix/);
   await assert.rejects(() => against(quote, (c) => c.billing.preview({ periodStartUnix: 1.5 })), /periodStartUnix/);
 });
