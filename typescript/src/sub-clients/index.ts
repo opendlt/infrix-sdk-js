@@ -26,7 +26,7 @@ export { RpcSubClient } from './rpc';
 export type { RpcExtraParams } from './rpc';
 export type { AccountList, Account, AccountBalance } from './accounts';
 export { BillingSubClient } from './billing';
-export type { BillingConsumption, BillingFee, IntentBillingEntry, BillingPreviewInput, BillingQuote } from './billing';
+export type { BillingBatchCost, BillingConsumption, BillingFee, BillingParts, BillingPeriodCost, BillingWork, IntentBillingEntry, BillingPreviewInput, BillingQuote } from './billing';
 export { FeeEscrowSubClient } from './feeEscrow';
 export type { FeeEscrowAnswer, FeeEscrowBalance, FeeEscrowEntry, FeeEscrowReconciliation } from './feeEscrow';
 export type { PolicyDecisionAnswer, PolicyQuestion } from './policies';
