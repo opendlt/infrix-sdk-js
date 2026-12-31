@@ -24,6 +24,12 @@
       "optimizeLevel": 0,
       "debug": true
     },
+    "accountProbe": {
+      "outFile": "build/account-probe.wasm",
+      "textFile": "build/account-probe.wat",
+      "optimizeLevel": 0,
+      "debug": true
+    },
     "release": {
       "outFile": "build/release.wasm",
       "textFile": "build/release.wat",

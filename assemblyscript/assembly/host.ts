@@ -398,6 +398,269 @@ export declare function host_crypto_contract_address(
 ): i32;
 
 // =============================================================================
+// Execution frame, accounts, queued writes and object queries
+// =============================================================================
+
+/** Queue the creation of a data account. authorities is a list block (each item a little-endian u32 length and its bytes). */
+// @ts-ignore: decorator
+@external("infrix", "host_account_create_data")
+export declare function host_account_create_data(
+  url_ptr: usize,
+  url_len: u32,
+  authorities_ptr: usize,
+  authorities_len: u32
+): i32;
+
+/** Queue the creation of a token account. authorities is a list block. */
+// @ts-ignore: decorator
+@external("infrix", "host_account_create_token")
+export declare function host_account_create_token(
+  url_ptr: usize,
+  url_len: u32,
+  token_ptr: usize,
+  token_len: u32,
+  authorities_ptr: usize,
+  authorities_len: u32
+): i32;
+
+/** Read an account as JSON into output, at most output_cap bytes. Returns the length or a negative error. */
+// @ts-ignore: decorator
+@external("infrix", "host_account_record")
+export declare function host_account_record(
+  url_ptr: usize,
+  url_len: u32,
+  output_ptr: usize,
+  output_cap: u32
+): i32;
+
+/** Returns 1 when the executing plan's approvals are all given, 0 when not. */
+// @ts-ignore: decorator
+@external("infrix", "host_approvals_satisfied")
+export declare function host_approvals_satisfied(): i32;
+
+/** Queue adding an authority to an account. Returns 0 or a negative error. */
+// @ts-ignore: decorator
+@external("infrix", "host_authority_add")
+export declare function host_authority_add(
+  url_ptr: usize,
+  url_len: u32,
+  authority_ptr: usize,
+  authority_len: u32
+): i32;
+
+/** Returns 1 when this contract is an authority of the account, 0 when not, or a negative error. */
+// @ts-ignore: decorator
+@external("infrix", "host_authority_is_contract")
+export declare function host_authority_is_contract(
+  url_ptr: usize,
+  url_len: u32
+): i32;
+
+/** Queue removing an authority from an account. Returns 0 or a negative error. */
+// @ts-ignore: decorator
+@external("infrix", "host_authority_remove")
+export declare function host_authority_remove(
+  url_ptr: usize,
+  url_len: u32,
+  authority_ptr: usize,
+  authority_len: u32
+): i32;
+
+/** Read a key page's signers and thresholds as JSON. Returns the length or a negative error. */
+// @ts-ignore: decorator
+@external("infrix", "host_authority_signers")
+export declare function host_authority_signers(
+  url_ptr: usize,
+  url_len: u32,
+  output_ptr: usize,
+  output_cap: u32
+): i32;
+
+/** Read the capability grants an identity holds as JSON. Returns the length or a negative error. */
+// @ts-ignore: decorator
+@external("infrix", "host_capability_query")
+export declare function host_capability_query(
+  grantee_ptr: usize,
+  grantee_len: u32,
+  output_ptr: usize
+): i32;
+
+/** Queue the first entry of a lite data account, writing its address. Returns the length or a negative error. */
+// @ts-ignore: decorator
+@external("infrix", "host_data_create_lite")
+export declare function host_data_create_lite(
+  parts_ptr: usize,
+  parts_len: u32,
+  out_ptr: usize,
+  out_max: u32
+): i32;
+
+/** Queue one entry of a data account. parts is a list block. Returns 0 or a negative error. */
+// @ts-ignore: decorator
+@external("infrix", "host_data_write")
+export declare function host_data_write(
+  url_ptr: usize,
+  url_len: u32,
+  parts_ptr: usize,
+  parts_len: u32,
+  memo_ptr: usize,
+  memo_len: u32,
+  scratch: u32
+): i32;
+
+/** Queue one entry written by from to a lite data account. Returns 0 or a negative error. */
+// @ts-ignore: decorator
+@external("infrix", "host_data_write_to")
+export declare function host_data_write_to(
+  from_ptr: usize,
+  from_len: u32,
+  to_ptr: usize,
+  to_len: u32,
+  parts_ptr: usize,
+  parts_len: u32
+): i32;
+
+/** How deep the current call stands: 0 for the called contract. */
+// @ts-ignore: decorator
+@external("infrix", "host_env_call_depth")
+export declare function host_env_call_depth(): i32;
+
+/** Read the call record as JSON. Returns its length. */
+// @ts-ignore: decorator
+@external("infrix", "host_env_call_info")
+export declare function host_env_call_info(
+  output_ptr: usize
+): i32;
+
+/** Read the hash of the code an address holds. Returns 32, or another value when it holds none. */
+// @ts-ignore: decorator
+@external("infrix", "host_env_code_hash")
+export declare function host_env_code_hash(
+  url_ptr: usize,
+  url_len: u32,
+  output_ptr: usize
+): i32;
+
+/** The size of the code an address holds, 0 for none, negative for a malformed address. */
+// @ts-ignore: decorator
+@external("infrix", "host_env_code_size")
+export declare function host_env_code_size(
+  url_ptr: usize,
+  url_len: u32
+): i64;
+
+/** The gas limit of this execution. */
+// @ts-ignore: decorator
+@external("infrix", "host_env_gas_limit")
+export declare function host_env_gas_limit(): u64;
+
+/** Gas consumed so far. */
+// @ts-ignore: decorator
+@external("infrix", "host_env_gas_used")
+export declare function host_env_gas_used(): u64;
+
+/** Returns 1 only inside a complete governed intent and plan step. */
+// @ts-ignore: decorator
+@external("infrix", "host_env_is_governed")
+export declare function host_env_is_governed(): i32;
+
+/** Returns 1 when this frame may not write. */
+// @ts-ignore: decorator
+@external("infrix", "host_env_is_read_only")
+export declare function host_env_is_read_only(): i32;
+
+/** Read the transaction record as JSON. Returns its length. */
+// @ts-ignore: decorator
+@external("infrix", "host_env_tx_info")
+export declare function host_env_tx_info(
+  output_ptr: usize
+): i32;
+
+/** Queue adding a key to a key page by its 32-byte hash. Returns 0 or a negative error. */
+// @ts-ignore: decorator
+@external("infrix", "host_key_page_add_key")
+export declare function host_key_page_add_key(
+  page_ptr: usize,
+  page_len: u32,
+  key_hash_ptr: usize,
+  delegate_ptr: usize,
+  delegate_len: u32
+): i32;
+
+/** Queue removing a key from a key page. Returns 0 or a negative error. */
+// @ts-ignore: decorator
+@external("infrix", "host_key_page_remove_key")
+export declare function host_key_page_remove_key(
+  page_ptr: usize,
+  page_len: u32,
+  key_hash_ptr: usize
+): i32;
+
+/** Queue setting (or clearing, with length 0) the delegate of a key's entry. Returns 0 or a negative error. */
+// @ts-ignore: decorator
+@external("infrix", "host_key_page_set_delegate")
+export declare function host_key_page_set_delegate(
+  page_ptr: usize,
+  page_len: u32,
+  key_hash_ptr: usize,
+  delegate_ptr: usize,
+  delegate_len: u32
+): i32;
+
+/** Queue setting a key page's thresholds; 0 leaves one as it is. Returns 0 or a negative error. */
+// @ts-ignore: decorator
+@external("infrix", "host_key_page_set_thresholds")
+export declare function host_key_page_set_thresholds(
+  page_ptr: usize,
+  page_len: u32,
+  accept: u64,
+  reject: u64,
+  response: u64
+): i32;
+
+/** Read a data account's entries as JSON. Returns the length or a negative error. */
+// @ts-ignore: decorator
+@external("infrix", "host_l0_get_data_range")
+export declare function host_l0_get_data_range(
+  url_ptr: usize,
+  url_len: u32,
+  start: u64,
+  count: u64,
+  output_ptr: usize,
+  output_cap: u32
+): i32;
+
+/** Query governed objects of a type by a JSON filter. Returns the length or a negative error. */
+// @ts-ignore: decorator
+@external("infrix", "host_object_query")
+export declare function host_object_query(
+  type_ptr: usize,
+  type_len: u32,
+  filter_ptr: usize,
+  filter_len: u32,
+  output_ptr: usize
+): i32;
+
+/** The slot of a mapping entry: keccak256(key, base). Returns 32 or a negative error. */
+// @ts-ignore: decorator
+@external("infrix", "host_storage_slot")
+export declare function host_storage_slot(
+  base_ptr: usize,
+  key_ptr: usize,
+  key_len: u32,
+  output_ptr: usize
+): i32;
+
+/** The slot of an array element: keccak256(base) + index. Returns 32. */
+// @ts-ignore: decorator
+@external("infrix", "host_storage_slot_array")
+export declare function host_storage_slot_array(
+  base_ptr: usize,
+  index: u64,
+  output_ptr: usize
+): i32;
+
+// =============================================================================
 // Cross-Contract Calls
 // =============================================================================
 

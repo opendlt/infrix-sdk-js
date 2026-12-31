@@ -1,0 +1,177 @@
+// AssemblyScript SDK: the host's frame, account, queued-write and query imports.
+//
+// The compiled AssemblyScript (build/account-probe.wasm, built from
+// test/account-probe.ts) runs against a recording host, the only thing stubbed. Each
+// row says what the host must be asked and how each answer must be read. infrix-core's
+// pkg/executor holds the names and signatures to the platform's module.
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const module = await WebAssembly.compile(readFileSync(join(root, 'build', 'account-probe.wasm')));
+
+/** One item block: each item's little-endian u32 length and its bytes. */
+const block = (...items) => Buffer.concat(items.flatMap((i) => {
+  const n = Buffer.alloc(4);
+  n.writeUInt32LE(Buffer.byteLength(i));
+  return [n, Buffer.from(i)];
+}));
+
+/**
+ * Run wrapper op. shape reads the call's arguments: 's' a pointer and length, 32 a
+ * pointer to 32 bytes, 'n' a number, 'o' the output pointer, 'c' the output and its
+ * capacity. The host leaves write at the output and answers code.
+ */
+async function call(op, inputs, nums, shape, code, write = '') {
+  const calls = [];
+  let exp;
+  const mem = (ptr, len) => Buffer.from(new Uint8Array(exp.memory.buffer, ptr, len));
+  const infrix = {};
+  for (const i of WebAssembly.Module.imports(module)) {
+    infrix[i.name] = (...args) => {
+      const got = [];
+      for (const s of shape) {
+        const v = args.shift();
+        if (s === 's') got.push(mem(v, args.shift()).toString('latin1'));
+        else if (s === 32) got.push(mem(v, 32).toString('latin1'));
+        else if (s === 'n') got.push(Number(v));
+        else {
+          if (s === 'c') got.push(args.shift());
+          new Uint8Array(exp.memory.buffer).set(Buffer.from(write), v);
+        }
+      }
+      assert.equal(args.length, 0, `${i.name} got arguments the test does not read`);
+      calls.push([i.name, ...got]);
+      return code;
+    };
+  }
+  exp = (await WebAssembly.instantiate(module, { infrix })).exports;
+  new Uint8Array(exp.memory.buffer).set(block(...inputs), exp.scratchPtr());
+  const result = Number(exp.run(op, inputs.length, ...[0, 1, 2].map((i) => BigInt(nums[i] ?? 0))));
+  return { calls, result, text: () => mem(exp.scratchPtr(), result).toString('latin1') };
+}
+
+const A = 'acc://alice.acme/data';
+const B = 'acc://bob.acme/book';
+const H = 'k'.repeat(32);
+const list = (...items) => block(...items).toString('latin1');
+
+// Reads that answer bytes or text: [op, inputs, numbers, shape, import, arguments, what the host writes].
+const reads = [
+  [0, [H, 'key'], [], [32, 's', 'o'], 'host_storage_slot', [H, 'key'], 's'.repeat(32), 32],
+  [1, [H], [7], [32, 'n', 'o'], 'host_storage_slot_array', [H, 7], 's'.repeat(32), 32],
+  [9, [A], [], ['s', 'o'], 'host_env_code_hash', [A], 'h'.repeat(32), 32],
+  [11, [A], [], ['s', 'c'], 'host_account_record', [A, 65536], '{"type":"x"}'],
+  [12, [A], [], ['s', 'c'], 'host_authority_signers', [A, 65536], '{"signers":[]}'],
+  [13, [A], [5, 9], ['s', 'n', 'n', 'c'], 'host_l0_get_data_range', [A, 5, 9, 65536], '{"start":5}'],
+  [19, ['p1', '', 'p3'], [], ['s', 'c'], 'host_data_create_lite', [list('p1', '', 'p3'), 70], 'acc://' + 'a'.repeat(64)],
+  [26, ['workflow', '{"state":"open"}'], [], ['s', 's', 'o'], 'host_object_query', ['workflow', '{"state":"open"}'], '[]'],
+  [31, [A, H], [], ['s', 32, 'o'], 'host_l0_get_data', [A, H], 'an entry'],
+  [35, [A, 'input'], [], ['s', 's', 'o'], 'host_delegate_call', [A, 'input'], 'an answer'],
+  [27, [A], [], ['s', 'o'], 'host_capability_query', [A], '[{"id":1}]'],
+];
+for (const [op, inputs, nums, shape, name, args, write] of reads) {
+  test(`${name} is asked for what it was given and its refusal is null`, async () => {
+    const ok = await call(op, inputs, nums, shape, write.length, write);
+    assert.deepEqual(ok.calls, [[name, ...args]]);
+    assert.equal(ok.text(), write);
+    assert.equal((await call(op, inputs, nums, shape, -5, write)).result, -1);
+  });
+}
+
+test('the frame reads', async () => {
+  for (const [op, name, code, want] of [
+    [2, 'host_env_gas_limit', 2n ** 40n, 2 ** 40], [3, 'host_env_gas_used', 77n, 77], [4, 'host_env_call_depth', 3, 3],
+    [5, 'host_env_is_read_only', 1, 1], [5, 'host_env_is_read_only', 0, 0], [6, 'host_env_is_governed', 1, 1], [6, 'host_env_is_governed', 0, 0],
+    [28, 'host_approvals_satisfied', 1, 1], [28, 'host_approvals_satisfied', 0, 0],
+  ]) {
+    const r = await call(op, [], [], [], code);
+    assert.deepEqual([r.calls, r.result], [[[name]], want]);
+  }
+  for (const [op, name] of [[7, 'host_env_tx_info'], [8, 'host_env_call_info']]) {
+    const r = await call(op, [], [], ['o'], 7, '{"a":1}');
+    assert.deepEqual([r.calls, r.text()], [[[name]], '{"a":1}']);
+  }
+  for (const [code, want] of [[0n, 0], [90000n, 90000], [-1n, -1], [-24n, -1]]) {
+    const r = await call(10, [A], [], ['s'], code);
+    assert.deepEqual([r.calls, r.result], [[['host_env_code_size', A]], want]);
+  }
+});
+
+test('a verdict is yes only for 1: an error code is never yes', async () => {
+  for (const [op, inputs, shape, name] of [
+    [14, [A], ['s'], 'host_authority_is_contract'], [29, [A, B], ['s', 's'], 'host_l0_check_authority'],
+    [28, [], [], 'host_approvals_satisfied'], [6, [], [], 'host_env_is_governed'],
+  ]) {
+    for (const [code, want] of [[1, 1], [0, 0], [-5, 0]]) {
+      const r = await call(op, inputs, [], shape, code);
+      assert.deepEqual([r.calls, r.result], [[[name, ...inputs]], want]);
+    }
+  }
+});
+
+// Queued writes: [op, inputs, numbers, shape, import, arguments].
+const queued = [
+  [15, [A, B, 'acc://c.acme/book'], [], ['s', 's'], 'host_account_create_data', [A, list(B, 'acc://c.acme/book')]],
+  [15, [A], [], ['s', 's'], 'host_account_create_data', [A, '']],
+  [16, [A, 'acc://ACME', B], [], ['s', 's', 's'], 'host_account_create_token', [A, 'acc://ACME', list(B)]],
+  [17, [A, 'memo', 'p1', 'part two'], [1], ['s', 's', 's', 'n'], 'host_data_write', [A, list('p1', 'part two'), 'memo', 1]],
+  [17, [A, '', 'p1'], [0], ['s', 's', 's', 'n'], 'host_data_write', [A, list('p1'), '', 0]],
+  [18, [A, B, 'p1', 'p2'], [], ['s', 's', 's'], 'host_data_write_to', [A, B, list('p1', 'p2')]],
+  [20, [A, B], [], ['s', 's'], 'host_authority_add', [A, B]],
+  [21, [A, B], [], ['s', 's'], 'host_authority_remove', [A, B]],
+  [22, [B, H, A], [], ['s', 32, 's'], 'host_key_page_add_key', [B, H, A]],
+  [22, [B, H, ''], [], ['s', 32, 's'], 'host_key_page_add_key', [B, H, '']],
+  [23, [B, H], [], ['s', 32], 'host_key_page_remove_key', [B, H]],
+  [24, [B, H, ''], [], ['s', 32, 's'], 'host_key_page_set_delegate', [B, H, '']],
+  [33, [A], [3], ['s', 'n'], 'host_l0_create_account', [A, 3]],
+  [34, [B], [500], ['s', 'n'], 'host_l0_burn_credits', [B, 500]],
+  [25, [B], [2, 0, 3], ['s', 'n', 'n', 'n'], 'host_key_page_set_thresholds', [B, 2, 0, 3]],
+];
+test('each write passes what it was given and answers the refusal code', async () => {
+  for (const [op, inputs, nums, shape, name, args] of queued) {
+    for (const [code, want] of [[0, 0], [-5, 5], [-19, 19]]) {
+      const r = await call(op, inputs, nums, shape, code);
+      assert.deepEqual([r.calls, r.result], [[[name, ...args]], want], name);
+    }
+  }
+});
+
+test('an account and an authority are read from the record the node writes', async () => {
+  const account = Buffer.alloc(49);
+  account[0] = 5;
+  account[32] = 9;
+  account.writeBigUInt64BE(1234567n, 33);
+  account.writeBigUInt64BE(42n, 41);
+  const a = await call(30, [A], [], ['s', 'o'], 49, account);
+  assert.deepEqual([a.calls, a.text()], [[['host_l0_get_account', A]], '5 1234567 42 9']);
+  assert.equal((await call(30, [A], [], ['s', 'o'], -6, account)).result, -1);
+  account[0] = 6; // a type the SDK does not know is not answered as another
+  assert.equal((await call(30, [A], [], ['s', 'o'], 49, account)).result, -1);
+
+  const numbers = Buffer.alloc(16);
+  numbers.writeBigUInt64BE(2n, 0);
+  numbers.writeBigUInt64BE(3n, 8);
+  const record = Buffer.concat([Buffer.from([B.length]), Buffer.from(B), numbers]);
+  const b = await call(32, [A], [], ['s', 'o'], record.length, record);
+  assert.deepEqual([b.calls, b.text()], [[['host_l0_get_authority', A]], `${B} 2 3`]);
+  assert.equal((await call(32, [A], [], ['s', 'o'], -1, record)).result, -1);
+});
+
+test('a slot base that is not 32 bytes never reaches the host', async () => {
+  for (const op of [0, 1]) {
+    const r = await call(op, ['short', 'key'], [], [], 32);
+    assert.deepEqual([r.calls, r.result], [[], -1]);
+  }
+});
+
+test('every import host.ts declares is reached by a wrapper', () => {
+  const declared = [...readFileSync(join(root, 'assembly', 'host.ts'), 'utf8').matchAll(/export declare function (host_\w+)/g)].map((m) => m[1]);
+  const wrappers = ['sdk.ts', 'governance.ts'].map((f) => readFileSync(join(root, 'assembly', f), 'utf8')).join('\n');
+  assert.ok(declared.length > 80);
+  assert.deepEqual(declared.filter((n) => !wrappers.includes(`${n}(`)), []);
+});

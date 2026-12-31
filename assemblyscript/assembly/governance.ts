@@ -9,6 +9,9 @@
 import {
   host_intent_submit,
   host_object_read,
+  host_object_query,
+  host_capability_query,
+  host_approvals_satisfied,
   host_policy_evaluate,
   host_governance_get_intent_status,
   host_governance_create_object,
@@ -207,6 +210,38 @@ export namespace Governance {
       return null;
     }
     return String.UTF8.decodeUnsafe(idBuf.dataStart, <usize>len);
+  }
+
+  /**
+   * Query governed objects of a type by a JSON filter ("" for all): state, field
+   * and value, createdByIntentId, limit, offset. Answers a JSON array of the ones this contract may read, or
+   * null when refused.
+   */
+  export function queryObjects(objType: string, filterJson: string): Uint8Array | null {
+    const typeBytes = String.UTF8.encode(objType);
+    const filterBytes = String.UTF8.encode(filterJson);
+    const output = new Uint8Array(MAX_OUTPUT_SIZE);
+    const len = host_object_query(
+      changetype<usize>(typeBytes),
+      typeBytes.byteLength,
+      changetype<usize>(filterBytes),
+      filterBytes.byteLength,
+      output.dataStart
+    );
+    return len < 0 ? null : output.slice(0, len);
+  }
+
+  /** The capability grants an identity holds, as JSON; null when refused. */
+  export function capabilityGrants(identity: string): Uint8Array | null {
+    const identityBytes = String.UTF8.encode(identity);
+    const output = new Uint8Array(MAX_OUTPUT_SIZE);
+    const len = host_capability_query(changetype<usize>(identityBytes), identityBytes.byteLength, output.dataStart);
+    return len < 0 ? null : output.slice(0, len);
+  }
+
+  /** Whether every approval the executing plan needs is given. Any answer but a definite yes is false. */
+  export function approvalsSatisfied(): bool {
+    return host_approvals_satisfied() == 1;
   }
 
   /**

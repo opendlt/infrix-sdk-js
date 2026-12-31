@@ -25,6 +25,38 @@ import {
   host_event_emit,
   host_crypto_sha256,
   host_crypto_keccak256,
+  host_delegate_call,
+  host_l0_get_account,
+  host_l0_get_data,
+  host_l0_get_authority,
+  host_l0_create_account,
+  host_l0_burn_credits,
+  host_account_create_data,
+  host_account_create_token,
+  host_account_record,
+  host_authority_add,
+  host_authority_is_contract,
+  host_authority_remove,
+  host_authority_signers,
+  host_data_create_lite,
+  host_data_write,
+  host_data_write_to,
+  host_env_call_depth,
+  host_env_call_info,
+  host_env_code_hash,
+  host_env_code_size,
+  host_env_gas_limit,
+  host_env_gas_used,
+  host_env_is_governed,
+  host_env_is_read_only,
+  host_env_tx_info,
+  host_key_page_add_key,
+  host_key_page_remove_key,
+  host_key_page_set_delegate,
+  host_key_page_set_thresholds,
+  host_l0_get_data_range,
+  host_storage_slot,
+  host_storage_slot_array,
   host_crypto_sha3_256,
   host_crypto_blake2b_256,
   host_crypto_ripemd160,
@@ -57,7 +89,41 @@ import {
 /** Maximum storage value size */
 const MAX_VALUE_SIZE: i32 = 65536;
 
+/** The longest frame record (host_env_tx_info, host_env_call_info) */
+const MAX_RECORD_SIZE: i32 = 4096;
+
+/** The first len bytes of buffer as text; "" for a negative length. */
+function text(buffer: Uint8Array, len: i32): string {
+  return len <= 0 ? "" : String.UTF8.decodeUnsafe(buffer.dataStart, <usize>len);
+}
+
+/** A record the host wrote, or null for a negative result. */
+function record(buffer: Uint8Array, len: i32): string | null {
+  return len < 0 ? null : text(buffer, len);
+}
+
 export namespace Storage {
+  /**
+   * The slot of a mapping entry: keccak256(key, base), Solidity's layout. Null for a
+   * base that is not 32 bytes or a key longer than a storage key may be.
+   */
+  export function mappingSlot(base: Uint8Array, key: Uint8Array): Uint8Array | null {
+    const slot = new Uint8Array(32);
+    if (base.length != 32) {
+      return null;
+    }
+    return host_storage_slot(base.dataStart, key.dataStart, key.length, slot.dataStart) == 32 ? slot : null;
+  }
+
+  /** The slot of an array element: keccak256(base) + index. Null for a base that is not 32 bytes. */
+  export function arraySlot(base: Uint8Array, index: u64): Uint8Array | null {
+    const slot = new Uint8Array(32);
+    if (base.length != 32) {
+      return null;
+    }
+    return host_storage_slot_array(base.dataStart, index, slot.dataStart) == 32 ? slot : null;
+  }
+
   /**
    * Get a value from storage
    */
@@ -246,6 +312,60 @@ export class StorageMap {
 // =============================================================================
 
 export namespace Env {
+  /** The gas limit of this execution. */
+  export function gasLimit(): u64 {
+    return host_env_gas_limit();
+  }
+
+  /** Gas consumed so far. */
+  export function gasUsed(): u64 {
+    return host_env_gas_used();
+  }
+
+  /** How deep the current call stands: 0 for the called contract, one more per nested call. */
+  export function callDepth(): u32 {
+    return <u32>host_env_call_depth();
+  }
+
+  /** True when this frame may not write. */
+  export function isReadOnly(): bool {
+    return host_env_is_read_only() != 0;
+  }
+
+  /**
+   * True only inside a complete governed intent and plan step. Outside one, submit an
+   * intent (Governance.submitIntent) instead of acting.
+   */
+  export function isGoverned(): bool {
+    return host_env_is_governed() == 1;
+  }
+
+  /** The transaction record as JSON: hash, origin, gasLimit, value. */
+  export function txInfoJson(): string {
+    const buffer = new Uint8Array(MAX_RECORD_SIZE);
+    return text(buffer, host_env_tx_info(buffer.dataStart));
+  }
+
+  /** The call record as JSON: contract, caller, origin, value, callDepth, readOnly. */
+  export function callInfoJson(): string {
+    const buffer = new Uint8Array(MAX_RECORD_SIZE);
+    return text(buffer, host_env_call_info(buffer.dataStart));
+  }
+
+  /** The hash of the code address holds; null when it holds none (account:read). */
+  export function codeHash(address: Address): Hash | null {
+    const url = address.toBytes();
+    const buffer = new Uint8Array(32);
+    return host_env_code_hash(url.dataStart, url.length, buffer.dataStart) == 32 ? Hash.fromBytes(buffer) : null;
+  }
+
+  /** The size of the code address holds, 0 for none, -1 for a malformed address (account:read). */
+  export function codeSize(address: Address): i64 {
+    const url = address.toBytes();
+    const size = host_env_code_size(url.dataStart, url.length);
+    return size < 0 ? -1 : size;
+  }
+
   /**
    * Get the caller's address
    */
@@ -379,7 +499,86 @@ export namespace Env {
 // L0 Module (Accumulate Layer 0 Operations)
 // =============================================================================
 
+/** What the network holds for an account. */
+export class L0Account {
+  constructor(
+    /** One of AccountType. */
+    public accountType: u8,
+    public balance: U256,
+    public creditBalance: u64,
+    public dataEntryCount: u64
+  ) {}
+}
+
+/** The account types L0.getAccount answers and L0.createAccount takes. */
+export namespace AccountType {
+  export const ADI: u8 = 0;
+  export const TOKEN_ACCOUNT: u8 = 1;
+  export const LITE_TOKEN_ACCOUNT: u8 = 2;
+  export const DATA_ACCOUNT: u8 = 3;
+  export const KEY_BOOK: u8 = 4;
+  export const KEY_PAGE: u8 = 5;
+}
+
+/** The key book that governs an account, its first page's threshold and signer count. */
+export class L0Authority {
+  constructor(public keyBook: Address, public threshold: u64, public signers: u64) {}
+}
+
 export namespace L0 {
+  /** An account; null when there is none or it cannot be read (account:read). */
+  export function getAccount(url: Address): L0Account | null {
+    const u = url.toBytes();
+    const b = new Uint8Array(1024);
+    if (host_l0_get_account(u.dataStart, u.length, b.dataStart) < 0 || b[0] > AccountType.KEY_PAGE) {
+      return null;
+    }
+    return new L0Account(
+      b[0],
+      U256.fromBeBytes(b.slice(1, 33)),
+      bswap<u64>(load<u64>(b.dataStart + 33)),
+      bswap<u64>(load<u64>(b.dataStart + 41))
+    );
+  }
+
+  /** The data of one entry of a data account, by its hash; null when it cannot be read (storage:read). */
+  export function getData(url: Address, entryHash: Hash): Uint8Array | null {
+    const u = url.toBytes(), h = entryHash.toBytes();
+    const b = new Uint8Array(MAX_VALUE_SIZE);
+    const len = host_l0_get_data(u.dataStart, u.length, h.dataStart, b.dataStart);
+    return len < 0 ? null : b.slice(0, len);
+  }
+
+  /**
+   * The key book that governs an account, its own or the one it inherits from its parent;
+   * null when nothing governs it or it cannot be read (account:read).
+   */
+  export function getAuthority(url: Address): L0Authority | null {
+    const u = url.toBytes();
+    const b = new Uint8Array(512);
+    if (host_l0_get_authority(u.dataStart, u.length, b.dataStart) < 0) {
+      return null;
+    }
+    const n: i32 = b[0], at = b.dataStart + 1 + n;
+    return new L0Authority(new Address(text(b.subarray(1), n)), bswap<u64>(load<u64>(at)), bswap<u64>(load<u64>(at + 8)));
+  }
+
+  /**
+   * Create an account now, on the network, as the governed call's verified actor. Only
+   * AccountType.DATA_ACCOUNT can be created this way (account:create); queueDataAccount
+   * and queueTokenAccount create accounts as child intents. ErrorCode.SUCCESS when done.
+   */
+  export function createAccount(url: Address, accountType: u8): u32 {
+    const u = url.toBytes();
+    return queued(host_l0_create_account(u.dataStart, u.length, accountType));
+  }
+
+  /** Burn credits of a key page the governed call's verified actor governs (token:burn). ErrorCode.SUCCESS when done. */
+  export function burnCredits(page: Address, amount: u64): u32 {
+    const u = page.toBytes();
+    return queued(host_l0_burn_credits(u.dataStart, u.length, amount));
+  }
+
   /**
    * Get the token balance of an L0 account
    */
@@ -436,7 +635,8 @@ export namespace L0 {
   }
 
   /**
-   * Check if a signer has authority over an L0 account
+   * Whether signer names the identity whose signature was verified for this governed call
+   * (or a key page or key hash of it) and that identity governs the account (storage:read)
    */
   export function checkAuthority(url: Address, signer: Address): bool {
     const urlBytes = url.toBytes();
@@ -449,7 +649,139 @@ export namespace L0 {
       signerBytes.length
     );
 
-    return result != 0;
+    return result == 1;
+  }
+
+  /**
+   * The account at url as the network holds it, decoded by its type, as JSON; null
+   * when there is none or it cannot be read. Needs account:read, and a
+   * token_account_scopes entry for any account but the contract's own.
+   */
+  export function accountRecordJson(url: Address): string | null {
+    const u = url.toBytes();
+    const buffer = new Uint8Array(MAX_VALUE_SIZE);
+    return record(buffer, host_account_record(u.dataStart, u.length, buffer.dataStart, buffer.length));
+  }
+
+  /** A key page's signers and thresholds as JSON; null when it cannot be read (account:read). */
+  export function keyPageSignersJson(page: Address): string | null {
+    const u = page.toBytes();
+    const buffer = new Uint8Array(MAX_VALUE_SIZE);
+    return record(buffer, host_authority_signers(u.dataStart, u.length, buffer.dataStart, buffer.length));
+  }
+
+  /**
+   * A data account's entries from index start, at most count (and at most 100), as
+   * JSON; null when they cannot be read (data:read).
+   */
+  export function dataRangeJson(url: Address, start: u64, count: u64): string | null {
+    const u = url.toBytes();
+    const buffer = new Uint8Array(MAX_VALUE_SIZE);
+    return record(buffer, host_l0_get_data_range(u.dataStart, u.length, start, count, buffer.dataStart, buffer.length));
+  }
+
+  /** Whether this contract is an authority of the account; false when it cannot be read (account:read). */
+  export function contractIsAuthority(url: Address): bool {
+    const u = url.toBytes();
+    return host_authority_is_contract(u.dataStart, u.length) == 1;
+  }
+
+  // QUEUED WRITES. Each is carried out as its own governed child intent after this
+  // call succeeds, and none is when it reverts. ErrorCode.SUCCESS means queued, not
+  // done: the child intent can still be refused.
+
+  function queued(code: i32): u32 {
+    return code < 0 ? <u32>(-code) : ErrorCode.SUCCESS;
+  }
+
+  /** One block holding each item as its little-endian u32 length and its bytes. */
+  function list(items: Uint8Array[]): Uint8Array {
+    let size = 0;
+    for (let i = 0; i < items.length; i++) size += 4 + items[i].length;
+    const out = new Uint8Array(size);
+    let at = out.dataStart;
+    for (let i = 0; i < items.length; i++) {
+      store<u32>(at, items[i].length);
+      memory.copy(at + 4, items[i].dataStart, items[i].length);
+      at += 4 + items[i].length;
+    }
+    return out;
+  }
+
+  function urls(items: Address[]): Uint8Array {
+    const out: Uint8Array[] = [];
+    for (let i = 0; i < items.length; i++) out.push(items[i].toBytes());
+    return list(out);
+  }
+
+  /** Queue the creation of a data account (account:create). */
+  export function queueDataAccount(url: Address, authorities: Address[]): u32 {
+    const u = url.toBytes(), a = urls(authorities);
+    return queued(host_account_create_data(u.dataStart, u.length, a.dataStart, a.length));
+  }
+
+  /** Queue the creation of an account for token (account:create). */
+  export function queueTokenAccount(url: Address, token: Address, authorities: Address[]): u32 {
+    const u = url.toBytes(), t = token.toBytes(), a = urls(authorities);
+    return queued(host_account_create_token(u.dataStart, u.length, t.dataStart, t.length, a.dataStart, a.length));
+  }
+
+  /** Queue one entry of several parts, with a memo ("" for none); scratch writes a scratch entry (data:write). */
+  export function queueData(url: Address, parts: Uint8Array[], memo: string = "", scratch: bool = false): u32 {
+    const u = url.toBytes(), p = list(parts), m = Uint8Array.wrap(String.UTF8.encode(memo));
+    return queued(host_data_write(u.dataStart, u.length, p.dataStart, p.length, m.dataStart, m.length, scratch ? 1 : 0));
+  }
+
+  /** Queue one entry written by from, a data account of this contract's, to the lite data account to (data:write). */
+  export function queueDataTo(from: Address, to: Address, parts: Uint8Array[]): u32 {
+    const f = from.toBytes(), t = to.toBytes(), p = list(parts);
+    return queued(host_data_write_to(f.dataStart, f.length, t.dataStart, t.length, p.dataStart, p.length));
+  }
+
+  /**
+   * Queue the first entry of a new lite data account, at least two parts, and answer
+   * the address it will have; null when it is refused (data:write).
+   */
+  export function queueLiteDataAccount(parts: Uint8Array[]): Address | null {
+    const p = list(parts), out = new Uint8Array(70);
+    const len = host_data_create_lite(p.dataStart, p.length, out.dataStart, out.length);
+    return len <= 0 ? null : new Address(text(out, len));
+  }
+
+  /** Queue adding an authority to an account (authority:modify). */
+  export function queueAddAuthority(url: Address, authority: Address): u32 {
+    const u = url.toBytes(), a = authority.toBytes();
+    return queued(host_authority_add(u.dataStart, u.length, a.dataStart, a.length));
+  }
+
+  /** Queue removing an authority from an account (authority:modify). */
+  export function queueRemoveAuthority(url: Address, authority: Address): u32 {
+    const u = url.toBytes(), a = authority.toBytes();
+    return queued(host_authority_remove(u.dataStart, u.length, a.dataStart, a.length));
+  }
+
+  /** Queue adding a key to a key page by its hash, with the book that may also sign for it (authority:modify). */
+  export function queueAddKey(page: Address, keyHash: Hash, delegate: Address = Address.empty()): u32 {
+    const u = page.toBytes(), k = keyHash.toBytes(), d = delegate.toBytes();
+    return queued(host_key_page_add_key(u.dataStart, u.length, k.dataStart, d.dataStart, d.length));
+  }
+
+  /** Queue removing a key from a key page (authority:modify). */
+  export function queueRemoveKey(page: Address, keyHash: Hash): u32 {
+    const u = page.toBytes(), k = keyHash.toBytes();
+    return queued(host_key_page_remove_key(u.dataStart, u.length, k.dataStart));
+  }
+
+  /** Queue setting the delegate of a key's entry; the empty address clears it (authority:modify). */
+  export function queueSetKeyDelegate(page: Address, keyHash: Hash, delegate: Address): u32 {
+    const u = page.toBytes(), k = keyHash.toBytes(), d = delegate.toBytes();
+    return queued(host_key_page_set_delegate(u.dataStart, u.length, k.dataStart, d.dataStart, d.length));
+  }
+
+  /** Queue setting a key page's thresholds; 0 leaves one as it is, and all three 0 is refused (authority:modify). */
+  export function queuePageThresholds(page: Address, accept: u64, reject: u64, response: u64): u32 {
+    const u = page.toBytes();
+    return queued(host_key_page_set_thresholds(u.dataStart, u.length, accept, reject, response));
   }
 }
 
@@ -563,7 +895,7 @@ export namespace Crypto {
       publicKey.dataStart
     );
 
-    return result != 0;
+    return result == 1;
   }
 
   /**
@@ -586,7 +918,7 @@ export namespace Crypto {
       publicKey.dataStart
     );
 
-    return result != 0;
+    return result == 1;
   }
 
   /**
@@ -849,6 +1181,17 @@ export namespace Calls {
     const finalOutput = new Uint8Array(result);
     memory.copy(finalOutput.dataStart, output.dataStart, result);
     return finalOutput;
+  }
+
+  /**
+   * Run another contract's code in this contract's own context: its storage, its caller.
+   * Null when the call fails.
+   */
+  export function delegateCall(address: Address, input: Uint8Array): Uint8Array | null {
+    const a = address.toBytes();
+    const output = new Uint8Array(MAX_VALUE_SIZE);
+    const len = host_delegate_call(a.dataStart, a.length, input.dataStart, input.length, output.dataStart);
+    return len < 0 ? null : output.slice(0, len);
   }
 
   /**
