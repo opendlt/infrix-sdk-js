@@ -452,7 +452,7 @@ export namespace Governance {
    * to do submits a child intent, which is approved like any other. The manifest
    * must declare "approval:read".
    *
-   * @param role - Role required for approvers
+   * @param role - Role required for approvers, or "" for approvers in any role
    * @param threshold - Number of distinct approvers needed (at least 1)
    * @returns true only when the requirement is met; false when it is not, and
    *   also when the host could not answer
