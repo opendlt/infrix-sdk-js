@@ -12,6 +12,14 @@ export interface BillingConsumption {
   consumedIU: number;
 }
 
+/** The version of the governed fee schedule a base price was read from, and what its rules took off, in millionths of an IU. */
+export interface BillingFee {
+  scheduleVersion: number;
+  exemptionId?: string;
+  exempted?: number;
+  discounts?: { id: string; amount: number }[];
+}
+
 /** What GET /v4/intents/{id}/billing answers: the IU entry for one intent. */
 export interface IntentBillingEntry {
   intentId: string;
@@ -22,17 +30,26 @@ export interface IntentBillingEntry {
   assuranceClass: string;
   assuranceMultiplier: number;
   baseIU: number;
+  fee: BillingFee;
   meteredIU: number;
   includedDrawn: number;
   overageIU: number;
+  /** The governed congestion tier in force, the version of the gas schedule that states it, and its multiplier. */
+  congestionTier: string;
+  congestionScheduleVersion: number;
   congestionMultiplier: number;
-  utilization: number;
+  /** The priority declared (`normal` when none) and its multiplier under that schedule. */
+  priority: string;
+  priorityMultiplier: number;
   stakingTier: number;
   stakingDiscount: number;
   usdCharged: number;
   evidenceBundleId: string;
   blockHeight: number;
   timestampUnix: number;
+  /** The charge was made after its outcome, by the intent `rebillIntentId` names. */
+  pricedLate: boolean;
+  rebillIntentId: string;
 }
 
 /** What POST /v4/billing/preview is asked: the work (`facts`) and the proof expected (`verdictInputs`). */
@@ -57,8 +74,18 @@ export interface BillingPreviewInput {
     credentialVerified?: boolean;
     regulated?: boolean;
   };
-  /** Network utilization to quote at (0.5 is half full); it sets the congestion surcharge. */
-  utilization?: number;
+  /**
+   * The act the outcome is of: what it calls, its gas estimate, its priority and its goal type. With it the quote says whether a
+   * sponsor would pay. No request chooses the congestion tier: the quote names the one in force.
+   */
+  act?: {
+    contracts?: string[];
+    /** The function called on each contract, in the same order; an empty string is an unnamed one. */
+    functions?: string[];
+    gasEstimate?: number;
+    priority?: 'normal' | 'high' | 'urgent';
+    operation?: string;
+  };
   /** Unix start of the period to draw down (default: the start of the current month). */
   periodStartUnix?: number;
 }
@@ -70,14 +97,24 @@ export interface BillingQuote {
   assuranceClass: string;
   assuranceMultiplier: number;
   baseIU: number;
+  fee: BillingFee;
   meteredIU: number;
   includedDrawn: number;
   overageIU: number;
+  /** The governed congestion tier in force, the version of the gas schedule that states it, and its multiplier. */
+  congestionTier: string;
+  congestionScheduleVersion: number;
   congestionMultiplier: number;
-  utilization: number;
+  /** The priority declared (`normal` when none) and its multiplier under that schedule. */
+  priority: string;
+  priorityMultiplier: number;
   stakingTier: number;
   stakingDiscount: number;
   usdCharged: number;
+  /** Whether an `act` was given to decide sponsorship by, the sponsor that would pay, and why one that names the caller would not. */
+  sponsorshipEvaluated: boolean;
+  sponsorConfigId: string;
+  sponsorRefusal: string;
 }
 
 /**
@@ -107,14 +144,14 @@ export class BillingSubClient extends SubClient {
    * node's default. The caller is the client's disclosure actor.
    */
   async preview(input: BillingPreviewInput = {}): Promise<BillingQuote> {
-    const { facts, verdictInputs, utilization, periodStartUnix } = input;
-    if (utilization !== undefined && (!Number.isFinite(utilization) || utilization < 0)) {
-      throw new Error('preview: utilization must be a non-negative number');
+    const { facts, verdictInputs, act, periodStartUnix } = input;
+    if (act !== undefined && (act.contracts ?? []).length !== (act.functions ?? []).length) {
+      throw new Error('preview: act names a function for each contract (an empty string is an unnamed one)');
     }
     if (periodStartUnix !== undefined && (!Number.isInteger(periodStartUnix) || periodStartUnix < 0)) {
       throw new Error('preview: periodStartUnix must be a non-negative unix timestamp');
     }
-    return this.rest<BillingQuote>('POST', '/v4/billing/preview', { facts, verdictInputs, utilization, periodStartUnix });
+    return this.rest<BillingQuote>('POST', '/v4/billing/preview', { facts, verdictInputs, act, periodStartUnix });
   }
 
   /** The billing entry for one intent. */

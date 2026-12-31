@@ -52,7 +52,10 @@ const quote = {
   stakingDiscount: 0.1,
   stakingTier: 2,
   usdCharged: 0.45,
-  utilization: 0.8,
+  congestionTier: 'elevated',
+  congestionScheduleVersion: 3,
+  priority: 'high',
+  priorityMultiplier: 2,
 };
 
 test('billing.preview POSTs only the fields the route declares and returns the quote', async () => {
@@ -60,7 +63,7 @@ test('billing.preview POSTs only the fields the route declares and returns the q
     c.billing.preview({
       facts: { planSteps: 3, anchorSubmitted: true },
       verdictInputs: { evidenceLevel: 'L3', anchored: true },
-      utilization: 0.8,
+      act: { contracts: ['acc://shop.acme'], functions: ['buy'], priority: 'high' },
       periodStartUnix: 1767225600,
     })
   );
@@ -69,20 +72,20 @@ test('billing.preview POSTs only the fields the route declares and returns the q
   assert.deepEqual(r.seen.body, {
     facts: { planSteps: 3, anchorSubmitted: true },
     verdictInputs: { evidenceLevel: 'L3', anchored: true },
-    utilization: 0.8,
+    act: { contracts: ['acc://shop.acme'], functions: ['buy'], priority: 'high' },
     periodStartUnix: 1767225600,
   });
   assert.equal(r.seen.headers['X-Actor'], 'acc://reader.acme');
   assert.equal(r.result.usdCharged, 0.45);
   assert.equal(r.result.assuranceClass, 'standard');
+  assert.equal(r.result.congestionTier, 'elevated');
 
   const bare = await against(quote, (c) => c.billing.preview());
   assert.deepEqual(bare.seen.body ?? {}, {}, 'an unasked field is left to the node, not sent');
 });
 
 test('billing.preview refuses an impossible quote before sending it', async () => {
-  await assert.rejects(() => against(quote, (c) => c.billing.preview({ utilization: -1 })), /utilization/);
-  await assert.rejects(() => against(quote, (c) => c.billing.preview({ utilization: Number.NaN })), /utilization/);
+  await assert.rejects(() => against(quote, (c) => c.billing.preview({ act: { contracts: ['acc://shop.acme'] } })), /function for each contract/);
   await assert.rejects(() => against(quote, (c) => c.billing.preview({ periodStartUnix: -5 })), /periodStartUnix/);
   await assert.rejects(() => against(quote, (c) => c.billing.preview({ periodStartUnix: 1.5 })), /periodStartUnix/);
 });

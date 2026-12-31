@@ -84,6 +84,8 @@ export interface ContractsForAddrEstimateAnswer {
 export interface ContractsForAddrEstimateBody {
   readonly caller: unknown;
   readonly calls?: unknown;
+  readonly operations?: unknown;
+  readonly operationsGasLimit?: unknown;
   readonly quick?: unknown;
   readonly report?: unknown;
 }
@@ -174,8 +176,8 @@ export class ContractsReads extends SubClient {
   /** Read POST /v4/contracts/{addr}/estimate. */
   async forAddrEstimate(addr: string, body: ContractsForAddrEstimateBody): Promise<ContractsForAddrEstimateAnswer> {
     genPathValue('POST /v4/contracts/{addr}/estimate', 'addr', addr, 'string');
-    genCheckBody('POST /v4/contracts/{addr}/estimate', body, [['caller', true], ['calls', false], ['quick', false], ['report', false]]);
-    const r = await this.rest<Partial<ContractsForAddrEstimateAnswer>>('POST', `/v4/contracts/${encodeURIComponent(addr)}/estimate`, { caller: body.caller, calls: body.calls, quick: body.quick, report: body.report });
+    genCheckBody('POST /v4/contracts/{addr}/estimate', body, [['caller', true], ['calls', false], ['operations', false], ['operationsGasLimit', false], ['quick', false], ['report', false]]);
+    const r = await this.rest<Partial<ContractsForAddrEstimateAnswer>>('POST', `/v4/contracts/${encodeURIComponent(addr)}/estimate`, { caller: body.caller, calls: body.calls, operations: body.operations, operationsGasLimit: body.operationsGasLimit, quick: body.quick, report: body.report });
     return {
       estimates: genDeclared('POST /v4/contracts/{addr}/estimate', 'estimates', r.estimates),
     };

@@ -52,10 +52,52 @@ export interface ContractCostEstimate {
   validUntil: number;
 }
 
-/** The answer of `estimate`: one estimate a call, and with `report` the report beside it. */
+/**
+ * One operation of a list `estimate` prices. `kind` and `name` say which: instruction (a one-byte WASM
+ * opcode in hex), memory (alloc, read, write, copy, fill), storage (read, create, update, clear), host
+ * (a served import), crypto (sha256, keccak256, ...), precompile (0x01 to 0x09, groth16, plonk, bbs) or
+ * contract (call, delegatecall, staticcall, create, crosschain).
+ */
+export interface ContractOperation {
+  kind: string;
+  name: string;
+  /** The bytes it works on. */
+  size?: number;
+  /** What a host import counts beside its bytes. */
+  items?: number;
+  /** A precompile's hex input; it prices modexp (0x05) and blake2f (0x09). */
+  input?: string;
+  /** How many times it is made; once when absent. */
+  count?: number;
+  value?: boolean;
+  newAccount?: boolean;
+  /** What a contract operation's callee runs within, and does. */
+  gasLimit?: number;
+  operations?: ContractOperation[];
+}
+
+/** A priced list. When an operation does not fit, `fits` is false, `stoppedAt` names it, and the figures are of those before it. */
+export interface ContractOperationsQuote {
+  gasLimit: number;
+  gasUsed: number;
+  gasRefunded: number;
+  gasRemaining: number;
+  totalFeeCredits: number;
+  totalFeeACME: number;
+  totalFeeUSD: number;
+  fits: boolean;
+  stoppedAt?: string;
+  operations: Array<{ kind: string; name: string; count: number; gas: number; note?: string }>;
+  /** Gas by category. */
+  profile: Record<string, number>;
+  byOperation: Record<string, number>;
+}
+
+/** The answer of `estimate`: one estimate a call, with `report` the report beside it, and with `operations` their prices. */
 export interface ContractEstimateAnswer {
   estimates: ContractCostEstimate[];
   report?: Record<string, unknown>;
+  operations?: ContractOperationsQuote;
 }
 
 /**
@@ -139,12 +181,19 @@ export class ContractSubClient extends SubClient {
    * What calls of a contract cost (REST POST /v4/contracts/{addr}/estimate): the node simulates each of the
    * caller's calls and answers the gas it needs, the limit to submit it with and its credits. `quick`
    * simulates nothing and answers recorded history or a static figure, labelled as which; `report` (one
-   * call) adds the simulation, the history and the static figure.
+   * call) adds the simulation, the history and the static figure. `operations` prices operations a
+   * contract will make, with calls or with an empty list of them, within `operationsGasLimit`.
    */
   async estimate(
     url: string,
     calls: Array<{ function: string; args?: Uint8Array | string; gasLimit?: number }>,
-    opts: { caller: string; quick?: boolean; report?: boolean }
+    opts: {
+      caller: string;
+      quick?: boolean;
+      report?: boolean;
+      operations?: ContractOperation[];
+      operationsGasLimit?: number;
+    }
   ): Promise<ContractEstimateAnswer> {
     if (!opts || typeof opts.caller !== 'string' || opts.caller === '') {
       throw new Error('estimate: caller is required — an estimate measures a particular actor\'s call');
@@ -154,6 +203,8 @@ export class ContractSubClient extends SubClient {
       calls: calls.map((c) => ({ function: c.function, arguments: argsToHex(c.args), gasLimit: c.gasLimit })),
       quick: opts.quick,
       report: opts.report,
+      operations: opts.operations,
+      operationsGasLimit: opts.operationsGasLimit,
     });
   }
 

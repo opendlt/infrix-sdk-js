@@ -212,6 +212,17 @@ export class GenRpcActs extends SubClient {
     };
   }
 
+  /** The act operational.feeScheduleUpdate (POST /v4/acts/operational/feeScheduleUpdate). */
+  async operationalFeeScheduleUpdate(params: { operation: string; reason: string; schedule?: Record<string, unknown>; version?: number }): Promise<GenActAnswer> {
+    genCheckBody('operational.feeScheduleUpdate', params, [['operation', true], ['reason', true], ['schedule', false], ['version', false]]);
+    const answer = await this.rpc<GenActRaw>('operational.feeScheduleUpdate', { operation: params.operation, reason: params.reason, schedule: params.schedule, version: params.version });
+    return {
+      governed: genDeclared('POST /v4/acts/{subsystem}/{action}', 'governed', answer.governed),
+      intentId: genDeclared('POST /v4/acts/{subsystem}/{action}', 'intentId', answer.intentId),
+      planId: genDeclared('POST /v4/acts/{subsystem}/{action}', 'planId', answer.planId),
+    };
+  }
+
   /** The act playground.close (POST /v4/acts/playground/close). */
   async playgroundClose(params: { sessionId: string }): Promise<GenActAnswer> {
     genCheckBody('playground.close', params, [['sessionId', true]]);
