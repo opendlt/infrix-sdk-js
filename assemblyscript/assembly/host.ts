@@ -244,7 +244,7 @@ export declare function host_crypto_ed25519_verify(
   pubkey_ptr: usize
 ): i32;
 
-/** Verify secp256k1 signature. Returns 1 if valid, 0 if invalid. */
+/** Verify a secp256k1 signature over the SHA-256 of the message (the host hashes it). Returns 1 if valid, 0 if invalid. */
 // @ts-ignore: decorator
 @external("infrix", "host_crypto_secp256k1_verify")
 export declare function host_crypto_secp256k1_verify(
@@ -273,6 +273,128 @@ export declare function host_crypto_bls12_381_verify(
   msg_len: u32,
   sig_ptr: usize,
   pubkey_ptr: usize
+): i32;
+
+/** Compute SHA-512 hash (64 bytes output) */
+// @ts-ignore: decorator
+@external("infrix", "host_crypto_sha512")
+export declare function host_crypto_sha512(
+  data_ptr: usize,
+  data_len: u32,
+  output_ptr: usize
+): void;
+
+/** Compute SHA3-512 hash (64 bytes output) */
+// @ts-ignore: decorator
+@external("infrix", "host_crypto_sha3_512")
+export declare function host_crypto_sha3_512(
+  data_ptr: usize,
+  data_len: u32,
+  output_ptr: usize
+): void;
+
+/** Compute Blake2b-512 hash (64 bytes output) */
+// @ts-ignore: decorator
+@external("infrix", "host_crypto_blake2b_512")
+export declare function host_crypto_blake2b_512(
+  data_ptr: usize,
+  data_len: u32,
+  output_ptr: usize
+): void;
+
+/** SHA-256 over the segments of a (ptr u32, len u32) table, one after another (32 bytes output). Up to 1024 segments. */
+// @ts-ignore: decorator
+@external("infrix", "host_crypto_sha256_multi")
+export declare function host_crypto_sha256_multi(
+  table_ptr: usize,
+  count: u32,
+  output_ptr: usize
+): void;
+
+/** Keccak-256 over the segments of a (ptr u32, len u32) table, one after another (32 bytes output). Up to 1024 segments. */
+// @ts-ignore: decorator
+@external("infrix", "host_crypto_keccak256_multi")
+export declare function host_crypto_keccak256_multi(
+  table_ptr: usize,
+  count: u32,
+  output_ptr: usize
+): void;
+
+/** Compute HMAC-SHA256 (32 bytes output) */
+// @ts-ignore: decorator
+@external("infrix", "host_crypto_hmac_sha256")
+export declare function host_crypto_hmac_sha256(
+  key_ptr: usize,
+  key_len: u32,
+  msg_ptr: usize,
+  msg_len: u32,
+  output_ptr: usize
+): void;
+
+/** Derive output_len bytes (1 to 8160) with HKDF-SHA256. Returns output_len, or -1 for a length out of range. */
+// @ts-ignore: decorator
+@external("infrix", "host_crypto_hkdf_sha256")
+export declare function host_crypto_hkdf_sha256(
+  ikm_ptr: usize,
+  ikm_len: u32,
+  salt_ptr: usize,
+  salt_len: u32,
+  info_ptr: usize,
+  info_len: u32,
+  output_ptr: usize,
+  output_len: u32
+): i32;
+
+/** Verify an Ed25519 signature over a 32-byte digest. Returns 1 if valid, 0 if invalid. */
+// @ts-ignore: decorator
+@external("infrix", "host_crypto_ed25519_verify_hash")
+export declare function host_crypto_ed25519_verify_hash(
+  digest_ptr: usize,
+  sig_ptr: usize,
+  pubkey_ptr: usize
+): i32;
+
+/** Verify one aggregate BLS12-381 signature of count 48-byte keys over the (ptr, len) table of messages. Returns 1 if valid, 0 if invalid, -1 when refused (no signer, more than 1024, or a repeated message). */
+// @ts-ignore: decorator
+@external("infrix", "host_crypto_bls12_381_verify_aggregate")
+export declare function host_crypto_bls12_381_verify_aggregate(
+  pubkeys_ptr: usize,
+  table_ptr: usize,
+  count: u32,
+  sig_ptr: usize
+): i32;
+
+/** Verify a leaf at an index under a binary SHA-256 root. Returns 1 if valid, 0 if invalid, -1 for a depth over 64. */
+// @ts-ignore: decorator
+@external("infrix", "host_crypto_merkle_verify")
+export declare function host_crypto_merkle_verify(
+  root_ptr: usize,
+  leaf_ptr: usize,
+  index: u64,
+  siblings_ptr: usize,
+  depth: u32
+): i32;
+
+/** Verify a plasma proof against the operator key the caller trusts, writing root, leaf and index (72 bytes). Returns 1 if valid, 0 if invalid, -1 if malformed. */
+// @ts-ignore: decorator
+@external("infrix", "host_crypto_plasma_verify")
+export declare function host_crypto_plasma_verify(
+  proof_ptr: usize,
+  proof_len: u32,
+  operator_ptr: usize,
+  operator_len: u32,
+  output_ptr: usize
+): i32;
+
+/** The address a deployment under an authority with a salt gets (up to 52 bytes output). Returns its length or a negative error. */
+// @ts-ignore: decorator
+@external("infrix", "host_crypto_contract_address")
+export declare function host_crypto_contract_address(
+  authority_ptr: usize,
+  authority_len: u32,
+  salt_ptr: usize,
+  salt_len: u32,
+  output_ptr: usize
 ): i32;
 
 // =============================================================================

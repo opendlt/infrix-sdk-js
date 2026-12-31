@@ -25,6 +25,23 @@ import {
   host_event_emit,
   host_crypto_sha256,
   host_crypto_keccak256,
+  host_crypto_sha3_256,
+  host_crypto_blake2b_256,
+  host_crypto_ripemd160,
+  host_crypto_secp256k1_recover,
+  host_crypto_bls12_381_verify,
+  host_crypto_sha512,
+  host_crypto_sha3_512,
+  host_crypto_blake2b_512,
+  host_crypto_sha256_multi,
+  host_crypto_keccak256_multi,
+  host_crypto_hmac_sha256,
+  host_crypto_hkdf_sha256,
+  host_crypto_ed25519_verify_hash,
+  host_crypto_bls12_381_verify_aggregate,
+  host_crypto_merkle_verify,
+  host_crypto_plasma_verify,
+  host_crypto_contract_address,
   host_crypto_ed25519_verify,
   host_crypto_secp256k1_verify,
   host_call_contract,
@@ -550,7 +567,8 @@ export namespace Crypto {
   }
 
   /**
-   * Verify a secp256k1 signature
+   * Verify a secp256k1 signature over the SHA-256 of message: pass the message, not
+   * its digest
    */
   export function secp256k1Verify(
     message: Uint8Array,
@@ -569,6 +587,224 @@ export namespace Crypto {
     );
 
     return result != 0;
+  }
+
+  /**
+   * Compute SHA3-256 hash
+   */
+  export function sha3_256(data: Uint8Array): Hash {
+    const output = new Uint8Array(32);
+    host_crypto_sha3_256(data.dataStart, data.length, output.dataStart);
+    return Hash.fromBytes(output);
+  }
+
+  /**
+   * Compute Blake2b-256 hash
+   */
+  export function blake2b256(data: Uint8Array): Hash {
+    const output = new Uint8Array(32);
+    host_crypto_blake2b_256(data.dataStart, data.length, output.dataStart);
+    return Hash.fromBytes(output);
+  }
+
+  /**
+   * Compute RIPEMD-160 hash
+   */
+  export function ripemd160(data: Uint8Array): Uint8Array {
+    const output = new Uint8Array(20);
+    host_crypto_ripemd160(data.dataStart, data.length, output.dataStart);
+    return output;
+  }
+
+  /**
+   * Compute SHA-512 hash
+   */
+  export function sha512(data: Uint8Array): Uint8Array {
+    const output = new Uint8Array(64);
+    host_crypto_sha512(data.dataStart, data.length, output.dataStart);
+    return output;
+  }
+
+  /**
+   * Compute SHA3-512 hash
+   */
+  export function sha3_512(data: Uint8Array): Uint8Array {
+    const output = new Uint8Array(64);
+    host_crypto_sha3_512(data.dataStart, data.length, output.dataStart);
+    return output;
+  }
+
+  /**
+   * Compute Blake2b-512 hash
+   */
+  export function blake2b512(data: Uint8Array): Uint8Array {
+    const output = new Uint8Array(64);
+    host_crypto_blake2b_512(data.dataStart, data.length, output.dataStart);
+    return output;
+  }
+
+  /** The (ptr, len) table the multi-segment host functions read. */
+  function segments(parts: Uint8Array[]): StaticArray<u32> {
+    const table = new StaticArray<u32>(parts.length * 2);
+    for (let i = 0; i < parts.length; i++) {
+      table[2 * i] = <u32>parts[i].dataStart;
+      table[2 * i + 1] = parts[i].length;
+    }
+    return table;
+  }
+
+  /**
+   * SHA-256 of the parts one after another, without copying them together (up to
+   * 1024 parts). Where a part's length can vary, hash the length too.
+   */
+  export function sha256Multi(parts: Uint8Array[]): Hash {
+    const output = new Uint8Array(32);
+    host_crypto_sha256_multi(changetype<usize>(segments(parts)), parts.length, output.dataStart);
+    return Hash.fromBytes(output);
+  }
+
+  /**
+   * Keccak-256 of the parts one after another (see sha256Multi).
+   */
+  export function keccak256Multi(parts: Uint8Array[]): Hash {
+    const output = new Uint8Array(32);
+    host_crypto_keccak256_multi(changetype<usize>(segments(parts)), parts.length, output.dataStart);
+    return Hash.fromBytes(output);
+  }
+
+  /**
+   * HMAC-SHA256. A contract's code, state and arguments are readable by others: a
+   * key held there authenticates nothing by itself.
+   */
+  export function hmacSha256(key: Uint8Array, message: Uint8Array): Uint8Array {
+    const output = new Uint8Array(32);
+    host_crypto_hmac_sha256(key.dataStart, key.length, message.dataStart, message.length, output.dataStart);
+    return output;
+  }
+
+  /**
+   * Derive length bytes (1 to 8160) with HKDF-SHA256; null for a length out of range.
+   */
+  export function hkdfSha256(ikm: Uint8Array, salt: Uint8Array, info: Uint8Array, length: i32): Uint8Array | null {
+    if (length <= 0 || length > 8160) {
+      return null;
+    }
+    const output = new Uint8Array(length);
+    const result = host_crypto_hkdf_sha256(
+      ikm.dataStart, ikm.length,
+      salt.dataStart, salt.length,
+      info.dataStart, info.length,
+      output.dataStart, length
+    );
+    return result == length ? output : null;
+  }
+
+  /**
+   * Verify an Ed25519 signature whose message is a 32-byte digest (how Accumulate
+   * signs). It is plain Ed25519 over those bytes, not Ed25519ph.
+   */
+  export function ed25519VerifyHash(digest: Uint8Array, signature: Uint8Array, publicKey: Uint8Array): bool {
+    if (digest.length != 32 || signature.length != 64 || publicKey.length != 32) {
+      return false;
+    }
+    return host_crypto_ed25519_verify_hash(digest.dataStart, signature.dataStart, publicKey.dataStart) == 1;
+  }
+
+  /**
+   * Recover the 65-byte uncompressed secp256k1 key that signed a 32-byte digest;
+   * null when no key did.
+   */
+  export function secp256k1Recover(digest: Uint8Array, signature: Uint8Array, recoveryId: u8): Uint8Array | null {
+    if (digest.length != 32 || signature.length != 64) {
+      return null;
+    }
+    const output = new Uint8Array(65);
+    const result = host_crypto_secp256k1_recover(
+      digest.dataStart, digest.length, signature.dataStart, recoveryId, output.dataStart
+    );
+    return result < 0 ? null : output;
+  }
+
+  /**
+   * Verify a BLS12-381 signature (96 bytes) of a G1 public key (48 bytes).
+   */
+  export function bls12381Verify(message: Uint8Array, signature: Uint8Array, publicKey: Uint8Array): bool {
+    if (signature.length != 96 || publicKey.length != 48) {
+      return false;
+    }
+    return host_crypto_bls12_381_verify(
+      message.dataStart, message.length, signature.dataStart, publicKey.dataStart
+    ) == 1;
+  }
+
+  /**
+   * Verify one aggregate BLS12-381 signature: publicKeys[i] signed messages[i].
+   * False as well when the messages are not all different, which the host refuses:
+   * over a repeated message an aggregate can be forged with a chosen key. When
+   * everyone signs one statement, have each signer put their own key in the message.
+   */
+  export function bls12381VerifyAggregate(publicKeys: Uint8Array[], messages: Uint8Array[], signature: Uint8Array): bool {
+    const count = publicKeys.length;
+    if (count == 0 || messages.length != count || signature.length != 96) {
+      return false;
+    }
+    const keys = new Uint8Array(48 * count);
+    for (let i = 0; i < count; i++) {
+      if (publicKeys[i].length != 48) {
+        return false;
+      }
+      keys.set(publicKeys[i], 48 * i);
+    }
+    return host_crypto_bls12_381_verify_aggregate(
+      keys.dataStart, changetype<usize>(segments(messages)), count, signature.dataStart
+    ) == 1;
+  }
+
+  /**
+   * Whether leaf is the index-th leaf of the binary SHA-256 tree under root;
+   * siblings run from the leaf up, at most 64. The tree hashes nodes with no tag, so
+   * make a leaf the hash of data that is never 64 bytes long.
+   */
+  export function merkleVerify(root: Uint8Array, leaf: Uint8Array, index: u64, siblings: Uint8Array[]): bool {
+    if (root.length != 32 || leaf.length != 32) {
+      return false;
+    }
+    const packed = new Uint8Array(32 * siblings.length);
+    for (let i = 0; i < siblings.length; i++) {
+      if (siblings[i].length != 32) {
+        return false;
+      }
+      packed.set(siblings[i], 32 * i);
+    }
+    return host_crypto_merkle_verify(
+      root.dataStart, leaf.dataStart, index, packed.dataStart, siblings.length
+    ) == 1;
+  }
+
+  /**
+   * Verify a plasma proof made by operator, the public key this contract trusts.
+   * Returns root (32 bytes), leaf (32) and big-endian index (8), or null unless that
+   * key signed the root and the root holds the leaf.
+   */
+  export function plasmaVerify(proof: Uint8Array, operator: Uint8Array): Uint8Array | null {
+    const output = new Uint8Array(72);
+    const result = host_crypto_plasma_verify(
+      proof.dataStart, proof.length, operator.dataStart, operator.length, output.dataStart
+    );
+    return result == 1 ? output : null;
+  }
+
+  /**
+   * The address the node gives a contract deployed under authority with salt (1 to
+   * 32 bytes), as the text of its URL; null when it can have none.
+   */
+  export function contractAddress(authority: Address, salt: Uint8Array): Uint8Array | null {
+    const url = authority.toBytes();
+    const output = new Uint8Array(64);
+    const len = host_crypto_contract_address(
+      url.dataStart, url.length, salt.dataStart, salt.length, output.dataStart
+    );
+    return len <= 0 ? null : output.slice(0, len);
   }
 
   /**
