@@ -85,6 +85,12 @@ import {
   env_shape_active_since,
   env_shape_time_in,
   env_shape_history,
+  env_mission_calls_total,
+  env_mission_error_rate,
+  env_mission_gas_avg,
+  env_mission_uptime,
+  env_mission_anomaly_score,
+  env_mission_slo_status,
   host_crypto_contract_address,
   host_crypto_ed25519_verify,
   host_crypto_secp256k1_verify,
@@ -684,6 +690,52 @@ export namespace Shapes {
     const b = new Uint8Array(4096);
     const v = read(env_shape_history(count, b.dataStart), b);
     return String.UTF8.decodeUnsafe(v.dataStart, v.length);
+  }
+}
+
+/**
+ * What the node has measured of this contract. A share is in parts per million: 1,000,000
+ * is all of it. Each read answers NOT_MEASURED, never 0, for a metric the node has no
+ * measurement of: the contract is not monitored, or has had no calls to take a rate of.
+ */
+export namespace Mission {
+  export const NOT_MEASURED: i64 = -1;
+
+  function read(answer: i64): i64 {
+    if (answer == -11) return NOT_MEASURED;
+    assert(answer >= 0, "mission read refused");
+    return answer;
+  }
+
+  /** How many of its calls were measured. */
+  export function callsTotal(): i64 {
+    return read(env_mission_calls_total());
+  }
+
+  /** The share of its calls that failed. */
+  export function errorRate(): i64 {
+    return read(env_mission_error_rate());
+  }
+
+  /** The average gas of a call, in gas units. */
+  export function gasAvg(): i64 {
+    return read(env_mission_gas_avg());
+  }
+
+  /** The share of the measured blocks that hold a call of it. */
+  export function uptime(): i64 {
+    return read(env_mission_uptime());
+  }
+
+  /** How far its recent behaviour is from its baseline. */
+  export function anomalyScore(): i64 {
+    return read(env_mission_anomaly_score());
+  }
+
+  /** Its compliance with the named objective; fails the call when it has none of that name. */
+  export function sloStatus(name: string): i64 {
+    const n = String.UTF8.encode(name);
+    return read(env_mission_slo_status(changetype<usize>(n), n.byteLength));
   }
 }
 

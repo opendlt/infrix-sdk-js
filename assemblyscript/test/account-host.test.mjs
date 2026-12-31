@@ -221,6 +221,24 @@ test('a shape is read as the node answers it, and a refused read fails the call'
   }
 });
 
+test('a metric is read as the node measured it, and an unmeasured one is not a zero', async () => {
+  for (const [op, inputs, name] of [
+    [55, [], 'env_mission_calls_total'],
+    [56, [], 'env_mission_error_rate'],
+    [57, [], 'env_mission_gas_avg'],
+    [58, [], 'env_mission_uptime'],
+    [59, [], 'env_mission_anomaly_score'],
+    [60, ['error_rate_1pct'], 'env_mission_slo_status'],
+  ]) {
+    const shape = inputs.map(() => 's');
+    for (const [code, want] of [[250000n, 250000], [0n, 0], [-11n, -1]]) {
+      const r = await call(op, inputs, [], shape, code);
+      assert.deepEqual([r.calls, r.result], [[[name, ...inputs]], want], `${name} ${code}`);
+    }
+    await assert.rejects(call(op, inputs, [], shape, -1n), WebAssembly.RuntimeError, `${name} refused`);
+  }
+});
+
 test('a slot base that is not 32 bytes never reaches the host', async () => {
   for (const op of [0, 1]) {
     const r = await call(op, ['short', 'key'], [], [], 32);

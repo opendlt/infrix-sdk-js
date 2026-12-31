@@ -1,7 +1,7 @@
 // Test-only entry point (never published). It drives the real Storage, Env, L0 and
 // Governance wrappers over the host's frame, account, queued-write and query imports
 // with byte strings the JS test writes into linear memory (see crypto-probe.ts).
-import { Calls, Crypto, Env, L0, Shapes, Storage } from "../assembly/sdk";
+import { Calls, Crypto, Env, L0, Mission, Shapes, Storage } from "../assembly/sdk";
 import { Governance } from "../assembly/governance";
 import { Address, Hash, U256 } from "../assembly/types";
 
@@ -112,6 +112,12 @@ export function run(op: i32, count: i32, x: i64, y: i64, z: i64): i64 {
       return text(names.join(" "));
     }
     case 54: return L0.appendData(u[0], a[1]);
+    case 55: return Mission.callsTotal();
+    case 56: return Mission.errorRate();
+    case 57: return Mission.gasAvg();
+    case 58: return Mission.uptime();
+    case 59: return Mission.anomalyScore();
+    case 60: return Mission.sloStatus(s[0]);
   }
   return -2;
 }

@@ -1017,3 +1017,39 @@ export declare function env_shape_history(
   count: i32,
   output_ptr: usize
 ): i32;
+
+// MISSION METRICS. What the node measured of the calling contract, and of no other. A share
+// is in parts per million; -11 (InvalidState) is a metric the node has not measured.
+
+/** The calls measured, or a negative code. */
+// @ts-ignore: decorator
+@external("infrix", "env_mission_calls_total")
+export declare function env_mission_calls_total(): i64;
+
+/** The share of calls that failed, or a negative code. */
+// @ts-ignore: decorator
+@external("infrix", "env_mission_error_rate")
+export declare function env_mission_error_rate(): i64;
+
+/** The average gas of a call, or a negative code. */
+// @ts-ignore: decorator
+@external("infrix", "env_mission_gas_avg")
+export declare function env_mission_gas_avg(): i64;
+
+/** The share of measured blocks that hold a call, or a negative code. */
+// @ts-ignore: decorator
+@external("infrix", "env_mission_uptime")
+export declare function env_mission_uptime(): i64;
+
+/** How far recent behaviour is from the baseline, or a negative code. */
+// @ts-ignore: decorator
+@external("infrix", "env_mission_anomaly_score")
+export declare function env_mission_anomaly_score(): i64;
+
+/** The compliance with the named objective, or a negative code. */
+// @ts-ignore: decorator
+@external("infrix", "env_mission_slo_status")
+export declare function env_mission_slo_status(
+  name_ptr: usize,
+  name_len: u32
+): i64;
