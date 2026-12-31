@@ -95,12 +95,22 @@ export {
   Shapes,
   L0Authority,
   AccountType,
+  LogLevel,
   Events,
   Crypto,
   Calls,
+  CallError,
   ABI,
   Utils,
   ReentrancyGuard,
+  Visibility,
+  PrivateValue,
+  Mission,
+  StateChange,
+  Temporal,
+  Feed,
+  Sentient,
+  Shadow,
 } from "./sdk";
 
 // Export testing framework

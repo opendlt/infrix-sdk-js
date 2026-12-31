@@ -116,6 +116,13 @@ import {
   host_crypto_secp256k1_verify,
   host_call_contract,
   host_log,
+  host_log_at,
+  host_panic,
+  host_env_tx_nonce,
+  host_env_tx_data,
+  host_env_return_data,
+  host_env_block_time_nanos,
+  host_env_gas_price,
   host_revert,
   host_assert,
 } from "./host";
@@ -422,6 +429,27 @@ export class StorageMap {
 // Environment Module
 // =============================================================================
 
+/** How serious a message is. A node keeps messages down to the level its operator sets, LogLevel.INFO unless told otherwise. */
+export namespace LogLevel {
+  export const ERROR: u32 = 1;
+  export const WARN: u32 = 2;
+  export const INFO: u32 = 3;
+  export const DEBUG: u32 = 4;
+  export const TRACE: u32 = 5;
+}
+
+/** Data of any length the node hands over: read again with twice the room until it fits. */
+function handed(read: (ptr: usize, cap: u32) => i32): Uint8Array {
+  let buffer = new Uint8Array(1024);
+  let length = read(buffer.dataStart, buffer.length);
+  while (length == -28) {
+    buffer = new Uint8Array(buffer.length * 2);
+    length = read(buffer.dataStart, buffer.length);
+  }
+  if (length < 0) throw new Error("the node refused the read: " + length.toString());
+  return buffer.slice(0, length);
+}
+
 export namespace Env {
   /** The gas limit of this execution. */
   export function gasLimit(): u64 {
@@ -451,7 +479,7 @@ export namespace Env {
     return host_env_is_governed() == 1;
   }
 
-  /** The transaction record as JSON: hash, origin, gasLimit, value. */
+  /** The transaction record as JSON: hash, origin, nonce, gasLimit, value. */
   export function txInfoJson(): string {
     const buffer = new Uint8Array(MAX_RECORD_SIZE);
     return text(buffer, host_env_tx_info(buffer.dataStart));
@@ -537,6 +565,29 @@ export namespace Env {
    */
   export function blockTime(): u64 {
     return host_env_block_time();
+  }
+
+  /** The current block time in nanoseconds since the Unix epoch. */
+  export function blockTimeNanos(): u64 {
+    return host_env_block_time_nanos();
+  }
+
+  /** What one gas costs in this call's block at the normal priority, in thousandths of a credit. */
+  export function gasPrice(): u64 {
+    return host_env_gas_price();
+  }
+
+  /** The number of the governed act this call runs in: no other act of the node has it, and later ones have higher ones. 0 in a preview. */
+  export function txNonce(): u64 {
+    return host_env_tx_nonce();
+  }
+
+  /**
+   * The input of the call the act makes, the same in every contract it reaches: the bytes the first contract was called with. A private call's is its
+   * sealed envelope.
+   */
+  export function txData(): Uint8Array {
+    return handed(host_env_tx_data);
   }
 
   /**
@@ -637,11 +688,27 @@ export namespace Env {
   }
 
   /**
-   * Log a message (for debugging)
+   * Log a message at the info level. It is read in the contract's log
+   * (GET /v4/mission/contracts/{contract}/logs), a call that failed included.
    */
   export function log(message: string): void {
     const bytes = String.UTF8.encode(message);
     host_log(changetype<usize>(bytes), bytes.byteLength);
+  }
+
+  /** Log a message at level. The call pays the same whether or not the node keeps messages at that level. */
+  export function logAt(level: u32, message: string): void {
+    const bytes = String.UTF8.encode(message);
+    host_log_at(level, changetype<usize>(bytes), bytes.byteLength);
+  }
+
+  /**
+   * End the call for a fault in the contract itself. It is undone as revert undoes it, and the message is also in the contract's log as an error. A thrown
+   * error does the same where asconfig.json names contractAbort.
+   */
+  export function panic(message: string): void {
+    const bytes = String.UTF8.encode(message);
+    host_panic(changetype<usize>(bytes), bytes.byteLength);
   }
 
   /**
@@ -1045,6 +1112,7 @@ export enum Visibility {
 
 /** A value read together with who else may read it. */
 export class PrivateValue {
+  /** Built by `Shadow.read`. */
   constructor(
     /** The value, opened when the contract had sealed it. */
     public data: Uint8Array,
@@ -1854,6 +1922,14 @@ export namespace Calls {
     const finalOutput = new Uint8Array(result);
     memory.copy(finalOutput.dataStart, output.dataStart, result);
     return finalOutput;
+  }
+
+  /**
+   * What the last call or delegateCall answered: the contract's output, or, when that contract ended the call itself (a revert, a failed assertion, a
+   * panic), the reason it gave. Empty when it gave none, and after a call the node refused.
+   */
+  export function returnData(): Uint8Array {
+    return handed(host_env_return_data);
   }
 
   /**

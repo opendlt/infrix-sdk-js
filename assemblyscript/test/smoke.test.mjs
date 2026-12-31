@@ -26,11 +26,10 @@ const releasePath = join(here, '..', 'build', 'release.wasm');
 test('release wasm instantiates and exports infrix_sdk_version', async () => {
   const bytes = readFileSync(releasePath);
   const mod = await WebAssembly.instantiate(bytes, {
-    env: {
-      // The AS runtime calls abort with (msg, fileName, line, column).
-      // Silently propagate as a thrown JS error so the test fails loud.
-      abort: (msg, file, line, col) => {
-        throw new Error(`wasm abort: msg=${msg} file=${file} line=${line} col=${col}`);
+    infrix: {
+      // contractAbort (assembly/host.ts) tells the node why the contract stopped
+      host_panic: (ptr, len) => {
+        throw new Error(Buffer.from(new Uint8Array(mod.instance.exports.memory.buffer, ptr, len)).toString('utf8'));
       },
     },
   });
@@ -40,4 +39,14 @@ test('release wasm instantiates and exports infrix_sdk_version', async () => {
   assert.equal(typeof v, 'number');
   // 0.1.0 == (0 << 24) | (1 << 16) | (0 << 8) | 0 = 0x00010000
   assert.equal(v, 0x00010000, 'SDK version constant must match 0.1.0');
+});
+
+test('every public name of the SDK can be imported from the package', () => {
+  const read = (name) => readFileSync(join(here, '..', 'assembly', name), 'utf8');
+  const exported = new Set([...read('index.ts').matchAll(/^export \{([^}]*)\}/gm)].flatMap((m) => m[1].match(/\w+/g)));
+  for (const file of ['sdk.ts', 'types.ts', 'governance.ts']) {
+    const names = [...read(file).matchAll(/^export (?:abstract )?(?:namespace|class|enum|function|const) (\w+)/gm)].map((m) => m[1]);
+    assert.ok(names.length > 4, `${file} declares its public names`);
+    assert.deepEqual(names.filter((n) => !exported.has(n)), [], `${file} names a contract author cannot import`);
+  }
 });

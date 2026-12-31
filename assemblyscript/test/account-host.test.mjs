@@ -25,7 +25,7 @@ const block = (...items) => Buffer.concat(items.flatMap((i) => {
  * Run wrapper op. shape reads the call's arguments: 's' a pointer and length, 32 a
  * pointer to 32 bytes, 'n' a number, 'o' the output pointer, 'c' the output and its
  * capacity. The host leaves write at the output and answers code. calls gathers what it
- * was asked, for a call that fails.
+ * was asked, for a call that fails, and calls.panicked why the contract stopped.
  */
 async function call(op, inputs, nums, shape, code, write = '', calls = []) {
   let exp;
@@ -33,6 +33,10 @@ async function call(op, inputs, nums, shape, code, write = '', calls = []) {
   const infrix = {};
   for (const i of WebAssembly.Module.imports(module)) {
     infrix[i.name] = (...args) => {
+      if (i.name === 'host_panic') { // the contract stopped: every failure test reads why from calls.panicked
+        calls.panicked = mem(...args).toString();
+        return undefined;
+      }
       const got = [];
       const answer = Array.isArray(shape) ? { shape, code, write } : shape[i.name]; // one answer for every import, or one each
       for (const s of answer.shape) {
@@ -251,7 +255,7 @@ test('every import host.ts declares is reached by a wrapper', () => {
   const declared = [...readFileSync(join(root, 'assembly', 'host.ts'), 'utf8').matchAll(/export declare function (\w+)/g)].map((m) => m[1]);
   const wrappers = ['sdk.ts', 'governance.ts'].map((f) => readFileSync(join(root, 'assembly', f), 'utf8')).join('\n');
   assert.ok(declared.length > 100);
-  assert.deepEqual(declared.filter((n) => !wrappers.includes(`${n}(`)), []);
+  assert.deepEqual(declared.filter((n) => !wrappers.includes(`${n}(`) && !wrappers.includes(`handed(${n})`)), []);
 });
 
 test('a key is read as it was at an earlier block, and a refused read is not an absent value', async () => {
@@ -391,5 +395,44 @@ test('a contract schedules, cancels and subscribes itself, each a child intent i
       if (code < 0) assert.equal(r.result, -1, 'a refusal is null');
       else assert.equal(r.text(), 'intent-1');
     }
+  }
+});
+
+test('a contract says what it does, and why it stopped', async () => {
+  assert.deepEqual((await call(96, ['hello'], [], ['s'], 0)).calls, [['host_log', 'hello']]);
+  for (const level of [1, 2, 3, 4, 5]) {
+    assert.deepEqual((await call(88, ['low'], [level], ['n', 's'], 0)).calls, [['host_log_at', level, 'low']]);
+  }
+  assert.equal((await call(89, ['no balance'], [], [], 0)).calls.panicked, 'no balance');
+  // a thrown error and a failed bounds check name themselves and the line they are on
+  for (const [nums, want] of [[[0], /^no owner \(test\/account-probe\.ts:\d+:\d+\)$/], [[7], /^Index out of range \(~lib\/array\.ts:\d+:\d+\)$/]]) {
+    const calls = [];
+    await assert.rejects(call(90, ['no owner'], nums, [], 0, '', calls), WebAssembly.RuntimeError);
+    assert.match(calls.panicked, want);
+  }
+});
+
+test('data of any length is read whole', async () => {
+  for (const [op, name] of [[91, 'host_env_tx_data'], [92, 'host_env_return_data']]) {
+    const short = await call(op, [], [], ['c'], 5, 'input');
+    assert.deepEqual([short.calls, short.text()], [[[name, 1024]], 'input']);
+    const none = await call(op, [], [], ['c'], 0);
+    assert.deepEqual([none.calls.length, none.result], [1, 0]);
+    const calls = []; // a buffer that is too small is doubled; any other refusal ends the call
+    let n = 0;
+    const long = await call(op, [], [], { [name]: { shape: ['c'], write: 'x'.repeat(1000), get code() { return ++n < 4 ? -28 : 1000; } } }, 0, '', calls);
+    assert.deepEqual([calls, long.result], [[[name, 1024], [name, 2048], [name, 4096], [name, 8192]], 1000]);
+    await assert.rejects(call(op, [], [], ['c'], -5, '', calls), WebAssembly.RuntimeError);
+    assert.match(calls.panicked, /^the node refused the read: -5 /);
+  }
+});
+
+test('the numbers of the act', async () => {
+  for (const [op, name, code, want] of [
+    [93, 'host_env_tx_nonce', 1798765432123456789n, Number(1798765432123456789n)], [94, 'host_env_gas_price', 1250n, 1250],
+    [95, 'host_env_block_time_nanos', 1007000000042n, 1007000000042],
+  ]) {
+    const r = await call(op, [], [], [], code);
+    assert.deepEqual([r.calls, r.result], [[[name]], want]);
   }
 });
