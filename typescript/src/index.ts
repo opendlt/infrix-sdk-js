@@ -188,6 +188,7 @@ export {
   GeneratedRouteReads,
 } from './sub-clients';
 export type {
+  EvmAccessEntry,
   VerifiableCredential,
   IssueCredentialParams,
   SelectiveDisclosureRequest,

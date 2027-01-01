@@ -2,6 +2,16 @@ import { SubClient } from './base';
 import type { IntentResult } from '../types/governance';
 
 /**
+ * One entry of an EIP-2930 access list: an account (a `0x` EVM address or its
+ * `acc://` URL) and the storage keys of it the transaction will touch. A
+ * preview of the same call answers the list as `accessList`.
+ */
+export interface EvmAccessEntry {
+  address: string;
+  storageKeys?: string[];
+}
+
+/**
  * EvmSubClient — the governed Solidity/EVM deploy door (DX P6-5).
  *
  * Bring your existing Solidity contract to Infrix: compile it to EVM bytecode
@@ -51,12 +61,14 @@ export class EvmSubClient extends SubClient {
    * @param opts.constructorArgs - ABI-encoded constructor arguments appended to
    *   the init code (hex string or Uint8Array). Only valid with
    *   `creation: true`; given without it the call throws before any request.
+   * @param opts.accessList - What the constructor will touch (EIP-2930), warm
+   *   from the start. Only valid with `creation: true`, like `constructorArgs`.
    * @returns IntentResult (intentId + status). If approval is required the
    *   status reflects that; approve via `client.approvals`.
    */
   async deploy(
     bytecode: string | Uint8Array,
-    opts: { authority: string; creation?: boolean; constructorArgs?: string | Uint8Array }
+    opts: { authority: string; creation?: boolean; constructorArgs?: string | Uint8Array; accessList?: EvmAccessEntry[] }
   ): Promise<IntentResult> {
     if (!opts?.authority) {
       throw new Error('evm.deploy: opts.authority (deploying ADI URL) is required');
@@ -69,6 +81,9 @@ export class EvmSubClient extends SubClient {
         'evm.deploy: opts.constructorArgs needs opts.creation: true - without it the bytecode is installed verbatim as the runtime and no constructor runs'
       );
     }
+    if (opts.accessList !== undefined && opts.creation !== true) {
+      throw new Error('evm.deploy: opts.accessList needs opts.creation: true - without it no constructor runs to use it');
+    }
     const customParams: Record<string, unknown> = {
       authority: opts.authority,
       bytecode: toHex(bytecode),
@@ -79,6 +94,9 @@ export class EvmSubClient extends SubClient {
     const ctorArgs = opts.constructorArgs === undefined ? '' : toHex(opts.constructorArgs);
     if (ctorArgs !== '') {
       customParams.constructorArgs = ctorArgs;
+    }
+    if (opts.accessList !== undefined) {
+      customParams.accessList = opts.accessList;
     }
     return this.rpc<IntentResult>('intent.submit', {
       goalType: 'EVM_DEPLOY',
@@ -93,11 +111,13 @@ export class EvmSubClient extends SubClient {
    * @param calldata - Raw EVM calldata (`selector || args`) as a hex string or
    *   Uint8Array.
    * @param opts.value - Optional value to send (hex, uint256 big-endian).
+   * @param opts.accessList - What the call will touch (EIP-2930), warm from the
+   *   start for 2400 gas an address and 1900 a storage key.
    */
   async call(
     contract: string,
     calldata: string | Uint8Array,
-    opts?: { value?: string | Uint8Array }
+    opts?: { value?: string | Uint8Array; accessList?: EvmAccessEntry[] }
   ): Promise<IntentResult> {
     const customParams: Record<string, unknown> = {
       contract,
@@ -105,6 +125,9 @@ export class EvmSubClient extends SubClient {
     };
     if (opts?.value !== undefined) {
       customParams.value = toHex(opts.value);
+    }
+    if (opts?.accessList !== undefined) {
+      customParams.accessList = opts.accessList;
     }
     return this.rpc<IntentResult>('intent.submit', {
       goalType: 'EVM_CALL',

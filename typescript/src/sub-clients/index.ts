@@ -15,6 +15,7 @@ export { DisclosureSubClient } from './disclosures';
 export { AnchorSubClient } from './anchors';
 export { ContractSubClient } from './contracts';
 export { EvmSubClient } from './evm';
+export type { EvmAccessEntry } from './evm';
 export { NodeSubClient } from './node';
 export type { NodeRoot, AssuranceMatrix, SubsystemTaxonomy, NetworkInfo, NetworkStatus, IssuerDidDocument, ClaimManifest } from './node';
 export { PublicRoutesClient, PublicRouteError } from './publicRoutes';
