@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { ensureStyles } from './styles.js';
-import { canonicalBadges } from './verifier.js';
+import { canonicalBadges, statusWord } from './verifier.js';
 import type { VerifyResult, AssuranceState, CanonicalBadge } from './verifier.js';
 
 export type { AssuranceState, CanonicalBadge } from './verifier.js';
@@ -99,7 +99,7 @@ export function WidgetShell(props: {
 /** StatusLine renders the honest status + label. */
 export function StatusLine(props: { result: VerifyResult }): JSX.Element {
   const r = props.result;
-  const word = r.status === 'verified' ? 'Verified' : r.status === 'partial' ? 'Partially verified' : 'Not verified';
+  const word = statusWord(r.status);
   return (
     <div>
       <span className="iw-status" data-status={r.status} role="status">

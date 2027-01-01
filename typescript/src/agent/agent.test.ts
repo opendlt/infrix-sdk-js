@@ -107,8 +107,8 @@ test('dry-run and run responses are parseable', async () => {
   const runEnvelope: AgentResponse = {
     ok: true,
     action: 'proof.verify',
-    summary: 'Proof verified at L3/G2.',
-    assurance: { proofLevel: 'L3', governanceLevel: 'G2', trustsInfrixNode: false },
+    summary: 'Intact, not verified, at L3/G0.',
+    assurance: { verified: false, intact: true, proofLevel: 'L3', governanceLevel: 'G0', trustsInfrixNode: false },
     artifacts: [{ type: 'receipt', command: 'infrix verify b.json' }],
     nextActions: [],
     warnings: [],

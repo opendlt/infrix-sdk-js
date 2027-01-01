@@ -162,6 +162,10 @@ export interface Manifest {
 }
 
 export interface Assurance {
+  /** The verifier's own word: the package is intact and something outside it bears it out. A level alone says neither. */
+  verified: boolean;
+  /** No check failed. Intact and not verified means that nothing outside the package was checked. */
+  intact: boolean;
   proofLevel: string;
   governanceLevel: string;
   label?: string;

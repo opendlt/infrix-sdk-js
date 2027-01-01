@@ -19,7 +19,9 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const srcDir = path.join(here, '..', 'src');
 // Must match scripts/vendor.mjs's candidates.
 const repoRoot = path.join(here, '..', '..', '..', '..');
+// INFRIX_NEXUS_WEB_DIR names another checkout's web directory (a worktree of a branch under review).
 const webCandidates = [
+  ...(process.env.INFRIX_NEXUS_WEB_DIR ? [path.resolve(process.env.INFRIX_NEXUS_WEB_DIR)] : []),
   path.join(repoRoot, 'pkg', 'nexus', 'web'),
   path.join(repoRoot, 'infrix-nexus-web', 'web'),
 ];
@@ -32,6 +34,7 @@ const FILES = [
   'lib/proofReceipt.js',
   'lib/proofStory.js',
   'lib/uxLabels.js',
+  'lib/verdictText.js',
   'components/proofReceiptView.js',
 ];
 const HEADER = '// VENDORED from pkg/nexus/web by @infrix/verify scripts/vendor.mjs. Do not edit.\n';

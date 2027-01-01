@@ -39,6 +39,8 @@ export interface Label {
  */
 export interface AssuranceState {
   verified?: boolean;
+  /** no check failed; not a verdict on what the package says */
+  intact?: boolean;
   cryptographicallyVerified?: boolean;
   l0Verified?: boolean;
   replayVerified?: boolean;

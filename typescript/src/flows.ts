@@ -6,7 +6,7 @@
  * learning the spine:
  *
  *   withGoldenApp     — escrow create/release/export (see ./golden/escrow)
- *   withProofs        — export + verify proofs locally
+ *   withProofs        — export proofs, read them, and verify them with the CLI
  *   withReadiness     — query the substrate readiness dashboard
  *   withWitnesses     — evaluate independent witness receipts on a proof
  *   withHostedDevnet  — point a client at a hosted devnet + L0 endpoint
@@ -15,10 +15,14 @@ import type { InfrixClient } from './index';
 import { evidenceIdForIntent } from './evidenceId';
 import { nodeAuthRequired } from './userError';
 import { verifyLocalProof, hasReplayCapsule } from './proofs/verifyLocal';
-import type { PortableProof, VerifyRequire, ProofVerifyResult } from './proofs/verifyLocal';
+import type { PortableProof, VerifyRequire, LocalProofCheck } from './proofs/verifyLocal';
+import { runInfrixVerify } from './proofs/verifyCli';
+import type { CliVerifyResult, VerifierOptions } from './proofs/verifyCli';
+
+export type { CliVerifyResult, VerifierOptions } from './proofs/verifyCli';
 
 /**
- * withProofs adds proof export + local verification. The export refuses to
+ * withProofs adds proof export and verification. The export refuses to
  * emit a public-production proof that lacks a replay capsule — the SDK
  * mirrors the node's fail-closed export gate.
  */
@@ -42,20 +46,22 @@ export function withProofs(client: InfrixClient) {
       },
 
       /**
-       * Verify a portable proof OFFLINE (structural + local cryptographic
-       * checks, no network). The result's `verified` reflects only offline
-       * checks; for live-L0 confirmation use {@link verifyLiveL0} /
-       * {@link verifyWithCLI}.
+       * Read a portable proof without a verifier: is it a package that a
+       * verifier can read, and what does it state about itself? No hash, no
+       * signature and no policy is checked, so the answer has no level and no
+       * `verified`. To verify offline use {@link verifyWithCLI} with the pin of
+       * the network the proof was made on; for live-L0 confirmation use
+       * {@link verifyLiveL0}.
        */
-      verifyOffline(pkg: PortableProof, opts: VerifyRequire = {}): ProofVerifyResult {
+      verifyOffline(pkg: PortableProof, opts: VerifyRequire = {}): LocalProofCheck {
         return verifyLocalProof(pkg, opts);
       },
 
       /**
-       * Back-compat alias of {@link verifyOffline}. Offline/structural only.
+       * Alias of {@link verifyOffline}. Structural only.
        * @deprecated prefer `verifyOffline` (unambiguous name).
        */
-      verifyLocal(pkg: PortableProof, opts: VerifyRequire = {}): ProofVerifyResult {
+      verifyLocal(pkg: PortableProof, opts: VerifyRequire = {}): LocalProofCheck {
         return verifyLocalProof(pkg, opts);
       },
 
@@ -68,77 +74,27 @@ export function withProofs(client: InfrixClient) {
        */
       async verifyLiveL0(
         pkg: PortableProof,
-        opts: { l0: string; require?: string; cli?: string },
+        opts: VerifierOptions & { l0: string },
       ): Promise<CliVerifyResult> {
-        return runInfrixVerify(pkg, { l0: opts.l0, require: opts.require, cli: opts.cli });
+        return runInfrixVerify(pkg, opts);
       },
 
       /**
        * Verify a proof by invoking the `infrix verify` CLI (full cryptographic
        * + optional live-L0 verification). Node-only; returns the CLI's verdict
        * + raw output. Use when you want the exact verification a third-party
-       * auditor runs.
+       * auditor runs. Give it `l0` or `l0Pin`: without either the verifier has
+       * nothing outside the package to check, and the answer is at most
+       * `report.intact`, never `verified`.
        */
       async verifyWithCLI(
         pkg: PortableProof,
-        opts: { l0?: string; require?: string; cli?: string } = {},
+        opts: VerifierOptions = {},
       ): Promise<CliVerifyResult> {
         return runInfrixVerify(pkg, opts);
       },
     },
   };
-}
-
-/** Result of delegating verification to the `infrix verify` CLI. */
-export interface CliVerifyResult {
-  verified: boolean;
-  /** Always 'cli' — this is NOT an offline structural check. */
-  mode: 'cli';
-  exitCode: number;
-  output: string;
-}
-
-/** Lazily resolve Node's require (the SDK compiles to CommonJS). */
-function nodeRequire(mod: string): unknown {
-  const req = (globalThis as { require?: (m: string) => unknown }).require
-    ?? (typeof require !== 'undefined' ? require : undefined);
-  if (!req) {
-    throw new Error('this method is Node-only (no require available in this runtime)');
-  }
-  return req(mod);
-}
-
-function runInfrixVerify(
-  pkg: PortableProof,
-  opts: { l0?: string; require?: string; cli?: string },
-): CliVerifyResult {
-  const cp = nodeRequire('child_process') as { spawnSync: (c: string, a: string[], o: unknown) => { status: number | null; stdout?: string; stderr?: string; error?: Error } };
-  const fs = nodeRequire('fs') as { writeFileSync: (p: string, d: string) => void; rmSync: (p: string, o?: unknown) => void };
-  const os = nodeRequire('os') as { tmpdir: () => string };
-  const path = nodeRequire('path') as { join: (...p: string[]) => string };
-  const tmp = path.join(os.tmpdir(), `infrix-proof-${process.pid}-${process.hrtime.bigint()}.json`);
-  fs.writeFileSync(tmp, JSON.stringify(pkg));
-  try {
-    const args = ['verify', tmp];
-    if (opts.l0) args.push('--l0', opts.l0);
-    if (opts.require) args.push('--require', opts.require);
-    const res = cp.spawnSync(opts.cli ?? 'infrix', args, { encoding: 'utf8' });
-    if (res.error) {
-      throw new Error(`verifyWithCLI: could not run "${opts.cli ?? 'infrix'}": ${res.error.message}`);
-    }
-    return {
-      verified: res.status === 0,
-      mode: 'cli',
-      exitCode: res.status ?? -1,
-      output: `${res.stdout ?? ''}${res.stderr ?? ''}`,
-    };
-  } finally {
-    try {
-      fs.rmSync(tmp, { force: true });
-    } catch {
-      // best-effort temp cleanup
-    }
-  }
 }
 
 /** A substrate readiness row, as returned by /v4/readiness/substrates. */

@@ -18,10 +18,10 @@ import {
 import type { ProofVerifyResult } from './proofs/verifyLocal';
 
 const L3: ProofVerifyResult = {
-  verified: true, proofLevel: 'L3', governanceLevel: 'G2', tier: 'L3/G2', replayAvailable: true, reasons: [],
+  verified: true, intact: true, proofLevel: 'L3', governanceLevel: 'G2', tier: 'L3/G2', replayAvailable: true, reasons: [], notChecked: [],
 };
 const L4: ProofVerifyResult = {
-  verified: true, proofLevel: 'L4', governanceLevel: 'G2', tier: 'L4/G2', replayAvailable: true, reasons: [],
+  verified: true, intact: true, proofLevel: 'L4', governanceLevel: 'G2', tier: 'L4/G2', replayAvailable: true, reasons: [], notChecked: [],
 };
 
 test('builds a valid offline L3 receipt that never claims L0', () => {
@@ -52,7 +52,7 @@ test('rejects L4 without L0', () => {
 
 test('rejects verified with no passing check', () => {
   const r = receiptFromVerifyResult(
-    { verified: true, proofLevel: 'L0', governanceLevel: 'ungoverned', tier: 'L0/ungoverned', replayAvailable: false, reasons: [] },
+    { verified: true, intact: true, proofLevel: 'L0', governanceLevel: 'ungoverned', tier: 'L0/ungoverned', replayAvailable: false, reasons: [], notChecked: [] },
     {},
   );
   const errs = validateReceipt(r);

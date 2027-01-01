@@ -1,6 +1,6 @@
 // @infrix/golden-escrow (adoption-10) — the golden verifiable-escrow flow in one
 // import and one call. createAndProve creates the escrow through the governance
-// pipeline, exports the portable proof, verifies it offline, and returns the
+// pipeline, exports the portable proof, checks that it is intact, and returns the
 // escrow id, the governed result, a proof receipt, and the exact command to
 // verify it yourself. No fabricated ids, no fake gas, no node trust.
 

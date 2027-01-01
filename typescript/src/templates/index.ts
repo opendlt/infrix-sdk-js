@@ -119,17 +119,20 @@ export function scaffoldFiles(templateId: string, appName: string): Record<strin
 
 // Every template demonstrates the same honest pattern: a high-level call that
 // awaits a FULLY HYDRATED result (real spine artifacts, no blanks/fake gas),
-// exports a proof, verifies it offline, and prints the assurance level.
+// exports a proof, verifies it with the infrix CLI, and prints the assurance level.
 
-/** Shared logger snippet that prints a hydrated GovernedResult honestly. */
-const printResult = `function printGoverned(label, r) {
+/** Shared snippet: what the proof is verified against, and the logger that prints a hydrated GovernedResult honestly. */
+const printResult = `// What the verifier checks a proof against: the pin a local node's network gives, or Accumulate itself. Without either a proof is only intact.
+const against = process.env.INFRIX_L0_PIN ? { l0Pin: process.env.INFRIX_L0_PIN } : { l0: process.env.INFRIX_L0 ?? 'kermit' };
+
+function printGoverned(label, r) {
   console.log(label, {
     intentId: r.intentId, planId: r.planSkipped ? '(no plan stage)' : r.planId,
     outcomeId: r.outcomeId, evidenceId: r.evidenceId, anchorId: r.anchorId,
     finality: r.finality, gas: r.gasAvailable ? r.gasUsed : 'unavailable',
     approvals: r.approvals?.count ?? 0,
     proof: r.proofAvailable ? 'exported' : (r.proofUnavailableReason ?? 'not requested'),
-    assurance: r.assurance?.tier ?? r.finality,
+    assurance: r.assurance?.tier ?? r.proofUnverifiedReason ?? r.finality,
   });
 }`;
 
@@ -143,10 +146,10 @@ const handle = await client.escrow.create({ buyer: 'acc://buyer.acme', seller: '
 printGoverned('escrow created:', handle);
 console.log('escrowId:', handle.escrowId);
 await client.escrow.release({ escrowId: handle.escrowId });
-// Export + verify OFFLINE + show assurance.
+// Export, verify with the infrix CLI (no node is trusted), and show the assurance it found.
 const proof = await client.proofs.export({ intentId: handle.intentId, profile: 'public_production' });
-const verdict = client.proofs.verifyOffline(proof, { require: 'L3/G2', replay: true });
-console.log('assurance tier:', verdict.tier, 'verified(offline):', verdict.verified);
+const verdict = await client.proofs.verifyWithCLI(proof, { ...against, require: 'L4/G2' });
+console.log('assurance tier:', verdict.report?.tier ?? 'none', 'verified:', verdict.verified);
 console.log('full live verification: infrix verify proof.json --l0 kermit --require L4/G2 --require-replay');
 `;
 
@@ -155,12 +158,12 @@ const approvalIndex = `import { InfrixClient, withGovernanceSugar } from '@infri
 ${printResult}
 
 const governed = withGovernanceSugar(new InfrixClient(process.env.INFRIX_URL ?? 'http://localhost:8080'));
-// Await a fully hydrated result; export + offline-verify the proof in one call.
+// Await a fully hydrated result; export the proof and verify it with the infrix CLI in one call.
 const r = await governed.submitAndWait(
   // SUBMIT_GOVERNED is not a goal type; a governed approval record is an
   // OBJECT_CREATE carrying the object type and its fields.
   { type: 'OBJECT_CREATE', customParams: { objectType: 'budget_approval', fields: { action: 'approve-budget' } } },
-  { exportProof: true, verifyProofLocal: true },
+  { exportProof: true, verifyProofCLI: against },
 );
 printGoverned('governed approval:', r);
 `;
@@ -181,7 +184,7 @@ const governed = withGovernanceSugar(client);
 const r = await governed.createObject(
   'credential_release',
   { holder: holderDID, credential: vc.id },
-  { exportProof: true, verifyProofLocal: true },
+  { exportProof: true, verifyProofCLI: against },
 );
 printGoverned('credential-gated release:', r);
 `;
@@ -194,7 +197,7 @@ const governed = withGovernanceSugar(new InfrixClient(process.env.INFRIX_URL ?? 
 // Cross-chain settlement leg through the governed spine -> hydrated result.
 const r = await governed.singleLegSettlement(
   'acc://alice.acme/tokens', 'acc://bob.acme/tokens', 1,
-  { asset: 'ACME', exportProof: true, verifyProofLocal: true },
+  { asset: 'ACME', exportProof: true, verifyProofCLI: against },
 );
 printGoverned('bridge settlement:', r);
 `;
@@ -208,7 +211,7 @@ const r = await governed.submitAndWait(
   // SUBMIT_GOVERNED is not a goal type; the governed record is an
   // OBJECT_CREATE carrying the object type and its fields.
   { type: 'OBJECT_CREATE', customParams: { objectType: 'confidential_approval', fields: { confidential: true, action: 'approve' } } },
-  { exportProof: true, verifyProofLocal: true },
+  { exportProof: true, verifyProofCLI: against },
 );
 printGoverned('confidential governed intent:', r);
 `;

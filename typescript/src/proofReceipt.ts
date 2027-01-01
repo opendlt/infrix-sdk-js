@@ -2,7 +2,8 @@
  * Canonical Infrix proof receipt (adoption-06) — the TypeScript twin of
  * pkg/proofreceipt. A receipt is the one compact answer to "was this verified?
  * by whom? without trusting what? can I inspect the details?" that every proof
- * surface emits. The SDK builds one from a local proof-verification result.
+ * surface emits. The SDK builds one from a verifier's report (the `report` of
+ * verifyWithCLI or verifyLiveL0), and never from the structural check.
  *
  * The validator is fail-closed and identical in spirit to the Go one: it
  * rejects any receipt that claims more than it backs (L4 without L0, witness
@@ -93,23 +94,30 @@ function hasL4(s: string): boolean {
 }
 
 /**
- * receiptFromVerifyResult builds a canonical receipt from the SDK's local
- * proof-verification result. l0Verified defaults to "proof level is L4"; when
- * true, network + command are REQUIRED for the receipt to validate.
+ * receiptFromVerifyResult builds a canonical receipt from a verifier's report.
+ * l0Verified defaults to what the report says, or to "proof level is L4" when it
+ * says nothing; when true, network + command are REQUIRED for the receipt to
+ * validate. It throws on the answer of verifyLocalProof: nobody verified that
+ * proof, so there is nothing to give a receipt for.
  */
 export function receiptFromVerifyResult(result: ProofVerifyResult, opts: FromVerifyResultOptions = {}): ProofReceipt {
-  const l0Verified = opts.l0Verified ?? isL4(result.proofLevel);
+  if (typeof result?.verified !== 'boolean' || typeof result.proofLevel !== 'string' || typeof result.governanceLevel !== 'string') {
+    throw new Error("proofReceipt: not a verifier's report: verifyLocalProof verifies nothing, so pass the report of verifyWithCLI or verifyLiveL0");
+  }
+  const l0Verified = opts.l0Verified ?? result.l0Verified ?? isL4(result.proofLevel);
   const subjectType = opts.subjectType ?? (opts.intentId ? 'intent' : 'evidence');
   const status: ReceiptStatus = result.verified ? 'verified' : 'failed';
 
   const warnings: string[] = [];
   for (const r of result.reasons ?? []) warnings.push(r);
+  for (const c of result.notChecked ?? []) warnings.push(`skipped: ${c}`);
   if (result.verified && !result.replayAvailable) warnings.push('no replay capsule is present');
 
   return {
     version: RECEIPT_VERSION,
     subject: { type: subjectType, id: opts.subjectId ?? opts.intentId ?? opts.evidenceId ?? '' },
-    summary: result.verified ? 'Verified without trusting the Infrix node.' : 'Verification failed.',
+    summary: result.verified ? 'Verified without trusting the Infrix node.' : result.intact && !result.reasons?.length
+      ? 'Intact, not verified: the hashes match and the parts agree, but nothing outside the package was checked.' : 'Verification failed.',
     status,
     assurance: {
       proofLevel: result.proofLevel,
@@ -117,7 +125,7 @@ export function receiptFromVerifyResult(result: ProofVerifyResult, opts: FromVer
       label: result.tier,
       nodeTrusted: false,
       l0Verified,
-      replayVerified: opts.replayVerified ?? false,
+      replayVerified: opts.replayVerified ?? result.replayVerified ?? false,
       witnessQuorumVerified: opts.witnessQuorumVerified ?? false,
     },
     artifacts: {
@@ -129,7 +137,7 @@ export function receiptFromVerifyResult(result: ProofVerifyResult, opts: FromVer
     },
     verification: {
       verifiedAt: opts.verifiedAt,
-      verifier: opts.verifier ?? '@infrix/client verifyLocalProof',
+      verifier: opts.verifier ?? 'infrix verify',
       command: opts.command,
       network: opts.network,
     },

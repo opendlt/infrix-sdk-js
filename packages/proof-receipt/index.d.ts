@@ -1,5 +1,6 @@
 // Type declarations for @infrix/proof-receipt (adoption-10).
 
+/** verifyProof gives 'partial' (the package is intact) or 'failed'; only a receipt of the full verifier says 'verified'. */
 export type ReceiptStatus = 'verified' | 'partial' | 'failed';
 
 export interface ReceiptAssurance {
@@ -40,12 +41,11 @@ export interface ProofReceipt {
 }
 
 export interface VerifyProofOptions {
-  /** The L0 network an L4 confirmation would target (e.g. "kermit"). Labeling
-   *  only — the offline verdict is never inflated to L4. */
+  /** The L0 network of the anchor (e.g. "kermit"): the receipt's command names it. Nothing here looks for the anchor. */
   l0?: string;
 }
 
-/** Verify a portable evidence package offline and return a canonical receipt. */
+/** Check offline that a portable evidence package is intact, and return the receipt of that check. It gives no level. */
 export function verifyProof(bundle: object, options?: VerifyProofOptions): Promise<ProofReceipt>;
 
 /** Mount the canonical proof-receipt card into a DOM element (browser-only). */

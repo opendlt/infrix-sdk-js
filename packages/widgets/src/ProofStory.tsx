@@ -32,20 +32,20 @@ export function InfrixProofStory(props: InfrixProofStoryProps): JSX.Element {
       <h3 className="iw-title">{storyTitle(props.story)}</h3>
       {state.phase === 'verifying' && (
         <p className="iw-hint">
-          <Spinner /> Verifying the story…
+          <Spinner /> Checking the story…
         </p>
       )}
       {state.phase === 'error' && (
         <p className="iw-status" data-status="failed" role="alert">
-          Could not verify the story.
+          Could not check the story.
         </p>
       )}
       {state.phase === 'done' && state.result && (
         <div>
           <StatusLine result={state.result} />
           <dl className="iw-grid">
-            <dt>Assurance</dt>
-            <dd>{state.result.label || '—'}</dd>
+            <dt>States</dt>
+            <dd>{state.result.statedLevel || '—'}</dd>
             <dt>Cinema</dt>
             <dd>{state.result.cinemaBound ? 'bound to the proof' : 'not bound'}</dd>
             <dt>Replay</dt>

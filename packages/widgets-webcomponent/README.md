@@ -1,7 +1,7 @@
 # @infrix/widgets-webcomponent
 
-Framework-neutral **Web Components** for embedding Infrix proof verification —
-verified in-browser, no node trust, **no React required**.
+Framework-neutral **Web Components** for embedding Infrix proof package checks —
+checked in-browser, **no React required**.
 
 ```bash
 npm install @infrix/widgets-webcomponent
@@ -13,7 +13,7 @@ import '@infrix/widgets-webcomponent'; // registers the elements
 
 ```html
 <infrix-proof-receipt src="/proof.infrix.json"></infrix-proof-receipt>
-<infrix-verify-button src="/proof.infrix.json" label="Verify"></infrix-verify-button>
+<infrix-verify-button src="/proof.infrix.json" label="Check"></infrix-verify-button>
 ```
 
 Both elements emit `verify` (with the result in `event.detail`) and `error`
@@ -50,8 +50,8 @@ add `crossorigin="anonymous"`. Re-generate it whenever you publish a new bundle.
 
 ## Honest by construction
 
-Same guarantees as [`@infrix/widgets`](../widgets): verification runs in the
-browser, nothing leaves the page unless you pass an `l0` endpoint, an offline
-verdict is never inflated to L4 ("Locally verified. Live L0 not checked."), and
-no green badge appears unless it was earned. Untrusted proof fields are escaped
+Same rules as [`@infrix/widgets`](../widgets): the check runs in the browser,
+nothing leaves the page unless you pass an `l0` endpoint, an intact package is
+not called verified and gets no assurance level, and no green badge appears
+unless it was earned. Untrusted proof fields are escaped
 before rendering.

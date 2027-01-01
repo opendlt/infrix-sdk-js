@@ -3,13 +3,18 @@
  *
  *   const app = await fromPrompt("regulated escrow with proof of release");
  *   const run = await app.run();
- *   const receipt = await run.verify();   // offline; never trusts the node
+ *   const receipt = await run.verify();   // the agent server runs the verifier
  *   await receipt.share();
  *
  * It is a thin, honest composition over the governed app.* agent actions:
  * assurance always comes from the verifier, a failed proof is NEVER hidden
  * (verify throws), and a share bundle cannot be produced without a verified
- * result. Local runs cap at L3; nothing targets mainnet.
+ * result. A local run is verified against the pin of the network it made for
+ * itself; nothing targets mainnet.
+ *
+ * The verifier runs on the agent server the client talks to, so the verdict is
+ * that server's. Whoever does not run that server themselves runs
+ * `infrix verify` on the shared proof.
  *
  * With `node` the plan runs through a production node instead of in-process: the plan's workflow.execute step is submitted to that node as a governed
  * WORKFLOW_START intent, the proof is the node's own export, and with `l0` the verifier confirms the node's anchor on live Accumulate (L4). A node run
@@ -25,7 +30,7 @@ export interface FromPromptOptions {
   client: InfrixAgentClient;
   /** Workspace name (default: derived from the prompt). */
   name?: string;
-  /** Verification network; 'local' (default) caps at L3, 'kermit' reaches L4. */
+  /** The network that the run anchors on: 'local' (default), which is one of its own, or 'kermit'. */
   network?: string;
   /** Run the plan through a production node instead of in-process (app.run mode 'node'). */
   node?: NodeRun;
@@ -60,7 +65,7 @@ export class HeroReceipt {
   constructor(
     private readonly client: InfrixAgentClient,
     private readonly name: string,
-    /** The verifier's assurance verdict (Source = verifykit). */
+    /** The verdict of the verifier (Source = verifykit) on the agent server. */
     readonly assurance: Assurance
   ) {}
 
@@ -74,33 +79,41 @@ export class HeroReceipt {
   }
 }
 
-/** A completed hero run. verify() re-checks the proof offline. */
+/** A completed hero run. verify() has the agent server run the verifier on its proof. */
 export class HeroRun {
   constructor(
     private readonly client: InfrixAgentClient,
     private readonly name: string,
     /** The run's assurance as produced (still must be re-verified). */
-    readonly assurance: Assurance | undefined
+    readonly assurance: Assurance | undefined,
+    /** Where the agent server holds the pin of the network that this local run made for itself. */
+    readonly l0Pin?: string
   ) {}
 
   /**
-   * verify re-verifies the proof OFFLINE and returns a shareable receipt.
-   * It throws if the proof did not verify or did not come from the verifier
-   * — a failed proof is never silently hidden.
+   * verify has the agent server run the verifier on the proof and returns a
+   * shareable receipt. The verdict is that server's. It throws if the verifier
+   * did not say `verified`: a failed proof is never silently hidden, and neither
+   * is one that is intact with nothing outside it checked. A local run is checked
+   * against its own pin. `endpoint` is the live L0 that confirms a Kermit run.
    */
-  async verify(): Promise<HeroReceipt> {
-    const r = await this.client.run('app.verify', { name: this.name });
+  async verify(opts: { endpoint?: string } = {}): Promise<HeroReceipt> {
+    const input: Record<string, unknown> = { name: this.name };
+    if (opts.endpoint) input.endpoint = opts.endpoint;
+    else if (this.l0Pin) input.l0Pin = this.l0Pin;
+    const r = await this.client.run('app.verify', input);
     const a = r.assurance;
     if (!r.ok || !a) {
-      throw new Error('hero proof did not verify offline');
+      throw new Error('hero proof did not verify');
     }
-    // The verifier never trusts the producing node; a contrary verdict is
-    // dishonest and rejected. A bare/L0 proof level is not an offline pass.
+    // A verdict that rests on the producing node is rejected.
     if (a.trustsInfrixNode) {
       throw new Error('assurance must not trust the node');
     }
-    if (!a.proofLevel || a.proofLevel.toUpperCase() === 'L0') {
-      throw new Error('hero proof did not reach a verifiable level offline');
+    if (a.verified !== true) {
+      throw new Error(a.intact === true
+        ? 'hero proof is intact, not verified: nothing outside it was checked (pass the L0 endpoint that it is anchored on)'
+        : 'hero proof did not verify');
     }
     return new HeroReceipt(this.client, this.name, a);
   }
@@ -133,7 +146,8 @@ export class HeroApp {
     if (!r.ok) {
       throw new Error('app.run failed: ' + (r.errors[0]?.code ?? 'unknown'));
     }
-    return new HeroRun(this.client, this.name, r.assurance);
+    const pin = (r.data as { l0Pin?: unknown } | undefined)?.l0Pin;
+    return new HeroRun(this.client, this.name, r.assurance, typeof pin === 'string' ? pin : undefined);
   }
 }
 

@@ -88,6 +88,18 @@ test('a tampered artifact fails the manifest check', () => {
   assert.ok(res.checks.some((c) => c.name === 'manifest' && !c.ok));
 });
 
+test('a story is never told that its proof is verified, and one over a bundle nobody can read fails', () => {
+  for (const [bundle, readable] of [['{"version":"4","bundleData":"{}"}', true], ['{"version":"4"}', false], ['not json', false]] as const) {
+    const { story, files } = sampleStory();
+    files[story.artifacts['proofBundle']] = bundle;
+    const res = verifyStoryStructure(story, files, { verifyProof: true });
+    const check = res.checks.find((c) => c.name === 'proof-structure');
+    assert.equal(check?.ok, readable, `${bundle}: ${check?.detail}`);
+    assert.ok(!res.checks.some((c) => c.name === 'proof'), 'the story check says that it verified the proof');
+    if (readable) assert.match(check?.detail ?? '', /not checked here/);
+  }
+});
+
 test('an unmanifested artifact is rejected', () => {
   const { story, files } = sampleStory();
   files['extra.infrix.json'] = '{}';

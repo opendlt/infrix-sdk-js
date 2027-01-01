@@ -4,10 +4,9 @@
  * It checks the parts that are reliably reproducible cross-language: every
  * manifested artifact's SHA-256 (so tampering is caught), that no recognized
  * artifact is unmanifested, that the Cinema replay binds to the proof, and that
- * the story does not OVERCLAIM (an L4 claim requires l0Verified). Full
- * cryptographic re-verification of the proof bundle is layered via the existing
- * local proof verifier (verifyLocalProof) when the proof bundle bytes are
- * provided.
+ * the story does not OVERCLAIM (an L4 claim requires l0Verified). It does not
+ * verify the proof bundle: that takes `infrix verify`. It can read it, and then
+ * a story that says "verified" over a bundle no verifier can read fails.
  */
 
 import { sha256 } from '@noble/hashes/sha256';
@@ -28,8 +27,9 @@ export interface StoryVerifyResult {
 }
 
 export interface VerifyStoryOptions {
-  /** When true and the proof bundle bytes are present, also re-verify the proof
-   * locally (no node trust). */
+  /** When true and the proof bundle bytes are present, also read the bundle
+   * (verifyLocalProof). That shows a verifier can read it, and not that it is
+   * true. */
   verifyProof?: boolean;
   /** Set when an L0 confirmation is available (required to confirm an L4 claim).
    * The browser cannot reach L0, so an L4 claim without this is reported as
@@ -120,7 +120,7 @@ export function verifyStoryStructure(
     }
   }
 
-  // Optional: re-verify the proof bundle locally (no node trust).
+  // Optional: read the proof bundle. Whether it is true is for a verifier.
   if (opts.verifyProof) {
     const proofFile = story.artifacts['proofBundle'];
     const data = proofFile ? files[proofFile] : undefined;
@@ -128,10 +128,11 @@ export function verifyStoryStructure(
       try {
         const pkg = JSON.parse(new TextDecoder().decode(toBytes(data)));
         const res = verifyLocalProof(pkg);
-        add('proof', res.verified === a.verified,
-          `bundle verified=${res.verified} (claimed verified=${a.verified})`);
+        add('proof-structure', res.wellFormed || !a.verified, res.wellFormed
+          ? `a verifier can read the bundle; whether it is verified (the story says ${a.verified}) is not checked here`
+          : res.reasons.join('; '));
       } catch (e) {
-        add('proof', false, `proof verify failed: ${String(e)}`);
+        add('proof-structure', false, `the proof bundle cannot be read: ${String(e)}`);
       }
     }
   }

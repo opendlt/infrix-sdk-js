@@ -21,11 +21,13 @@ const repoRoot = path.resolve(pkgRoot, '..', '..', '..'); // sdk/packages/verify
 // The sibling checkout is the one beside this repo: ../infrix-nexus-web/web.
 // repoRoot is the monorepo root (sdk/packages/verify -> root); in the
 // extracted layout it is the directory that holds the sibling checkouts.
+// INFRIX_NEXUS_WEB_DIR names another checkout's web directory (a worktree of a branch under review).
 const webCandidates = [
+  ...(process.env.INFRIX_NEXUS_WEB_DIR ? [path.resolve(process.env.INFRIX_NEXUS_WEB_DIR)] : []),
   path.join(repoRoot, 'pkg', 'nexus', 'web'),
   path.join(repoRoot, 'infrix-nexus-web', 'web'),
 ];
-const webRoot = webCandidates.find((d) => fs.existsSync(d)) ?? webCandidates[1];
+const webRoot = webCandidates.find((d) => fs.existsSync(d)) ?? webCandidates.at(-1);
 
 // The shared verification closure consumed by proof-receipt (3 lib + the view)
 // and widgets (5 lib). The union is self-contained (each existing consumer
@@ -36,6 +38,7 @@ export const FILES = [
   'lib/proofReceipt.js',
   'lib/proofStory.js',
   'lib/uxLabels.js',
+  'lib/verdictText.js',
   'components/proofReceiptView.js',
 ];
 

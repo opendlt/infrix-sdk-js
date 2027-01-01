@@ -21,6 +21,7 @@ const FILES = [
   'portableVerifier.js',
   'proofReceipt.js',
   'proofReceiptView.js',
+  'verdictText.js',
 ];
 
 if (!fs.existsSync(verifySrc)) {

@@ -33,15 +33,16 @@ test('the module loads + registers without React or a DOM', () => {
   assert.doesNotThrow(() => defineElements());
 });
 
-test('renders an honest verified receipt (offline, no "Fully verified")', async () => {
+test('renders an intact story as partly checked, with what was not checked', async () => {
   const result = await verifyStory(loadSampleBundle());
   const html = renderReceiptHTML(result, { theme: 'dark', variant: 'compact' });
   assert.match(html, /class="iw-widget iw-widget-receipt"/);
   assert.match(html, /data-theme="dark"/);
   assert.match(html, /data-variant="compact"/);
-  assert.match(html, /Verified/);
-  assert.match(html, /Locally verified\. Live L0 not checked\./);
-  assert.equal(html.includes('Fully verified'), false);
+  assert.match(html, /Partly checked/);
+  assert.match(html, /The package is intact: .* were not checked here; run infrix verify\./);
+  assert.equal(/\bverified\b/i.test(html), false);
+  assert.equal(html.includes('data-role="positive"'), false);
   assert.match(html, /role="group"/);
   assert.match(html, /aria-label="Proof receipt"/);
 });
@@ -49,7 +50,7 @@ test('renders an honest verified receipt (offline, no "Fully verified")', async 
 test('a tampered story renders not-verified with no green badge', async () => {
   const result = await verifyStory(tamperedBundle());
   const html = renderReceiptHTML(result);
-  assert.match(html, /Not verified/);
+  assert.match(html, /Check failed/);
   assert.equal(html.includes('data-role="positive"'), false);
 });
 

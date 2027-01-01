@@ -1,8 +1,7 @@
 # @infrix/widgets
 
-Embed Infrix proof verification, receipts, Cinema replay, task cards, and
-trust-boundary explanations in your app — **verified in-browser, with no node
-trust by default.**
+Embed Infrix proof package checks, receipts, Cinema replay, task cards, and
+trust-boundary explanations in your app — **checked in-browser.**
 
 ```bash
 npm install @infrix/widgets
@@ -30,16 +29,17 @@ Component build lives in [`@infrix/widgets-webcomponent`](../widgets-webcomponen
 
 ## Honest by construction
 
-- **Verification runs in the browser.** Nothing is sent anywhere unless you
+- **The check runs in the browser.** Nothing is sent anywhere unless you
   explicitly pass an `l0` verification endpoint — by default no proof payload
   leaves the page.
-- **An offline verdict is never inflated to L4.** Reaching L4 requires confirming
-  the L0 anchor; without it the widget says *"Locally verified. Live L0 not
-  checked."* and never *"Fully verified."*
+- **An intact package is not called verified.** The check recomputes the hashes of
+  a package and compares its parts. It checks no approval signature, no policy
+  decision and no anchor, so the widget says so, gives no assurance level and names
+  the command that does: `infrix verify`.
 - **No green badge unless it was earned.** Assurance badges are data-gated by the
-  same canonical UX label fixture Nexus and the SDK use — a failed verification,
-  or an operator-attested-only state, shows no positive badge.
-- **No node trust.** Every receipt is built with `nodeTrusted: false`.
+  same canonical UX label fixture Nexus and the SDK use, and this check earns none.
+- **Somebody else's verdict is named as theirs**: the level a story or a receipt
+  states, and the answer of an `l0` endpoint.
 
 ## Every component supports
 
@@ -55,9 +55,9 @@ import '@infrix/widgets/styles.css';
 
 ## Live L0 verification
 
-By default the widgets verify the offline cryptographic structure. To confirm the
-L0 anchor live, pass `l0` — a verification-backend URL you control (e.g. an
-`infrix verify` service). The bundle is POSTed to it ONLY then:
+To ask about the L0 anchor live, pass `l0` — a verification-backend URL you control
+(e.g. an `infrix verify` service). The bundle is POSTed to it ONLY then, and the
+widget names the answer as the endpoint's:
 
 ```tsx
 <InfrixProofReceipt bundle={bundle} l0="https://verify.example/l0" />
@@ -72,5 +72,6 @@ The framework-neutral verifier is exported for non-React use:
 ```ts
 import { verifyBundle, verifyStory, verifyReceiptResult } from '@infrix/widgets/verifier';
 const result = await verifyStory(shareBundle);
-console.log(result.honestLabel); // "Locally verified. Live L0 not checked."
+console.log(result.status);      // "partial": intact, or "failed"
+console.log(result.honestLabel); // what was checked, and what was not
 ```

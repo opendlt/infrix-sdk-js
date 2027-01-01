@@ -127,7 +127,7 @@ export type {
   HostedDevnet,
 } from './flows';
 export { verifyLocalProof, hasReplayCapsule } from './proofs/verifyLocal';
-export type { VerifyRequire, ProofVerifyResult } from './proofs/verifyLocal';
+export type { VerifyRequire, LocalProofCheck, StatedByPackage, ProofVerifyResult } from './proofs/verifyLocal';
 
 // Priority 01: consumer-grade MetaMask -> Accumulate governed-intent path
 // (recovers the secp256k1 public key; no manual publicKey input).

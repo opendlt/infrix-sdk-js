@@ -55,7 +55,8 @@ test('one call creates, governs, and proves the escrow', async () => {
   assert.equal(result.escrowId, 'escrow-golden-001');
   assert.equal(result.governedResult.intentId, 'intent-golden-escrow-001');
   assert.ok(result.proof, 'the portable proof is returned');
-  assert.equal(result.proofReceipt.status, 'verified');
+  assert.equal(result.proofReceipt.status, 'partial', 'the package check is no verification');
+  assert.equal(result.proofReceipt.assurance.proofLevel, '');
   assert.equal(result.proofReceipt.assurance.nodeTrusted, false);
   assert.match(result.verifyCommand, /infrix verify/);
 
@@ -64,7 +65,7 @@ test('one call creates, governs, and proves the escrow', async () => {
   assert.equal(client.calls.export, 1);
 });
 
-test('proof receipt is offline (L3, never inflated) unless l0 confirms', async () => {
+test('the proof receipt claims no L0 anchor', async () => {
   const app = createEscrowApp({ client: mockClient() });
   const result = await app.createAndProve({ buyer: 'acc://buyer.acme', seller: 'acc://seller.acme', amount: 1000 });
   assert.equal(result.proofReceipt.assurance.l0Verified, false);

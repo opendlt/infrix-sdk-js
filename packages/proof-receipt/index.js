@@ -1,18 +1,18 @@
-// @infrix/proof-receipt (adoption-10) — one import to verify an Infrix portable
-// proof and render its receipt, with no trust in any node. Verification is
-// OFFLINE (cryptographic structure): it answers "is this proof internally
-// valid?" without contacting a server. Reaching L4 requires confirming the L0
-// anchor with the Go verifier (`infrix verify --l0 …`); this package never
-// inflates an offline verdict to L4.
+// @infrix/proof-receipt (adoption-10) — one import to check an Infrix portable
+// proof package and render the receipt of that check. The check is OFFLINE: it
+// answers "is this package intact?" without contacting a server: its hashes
+// match and its parts agree. It checks no approval signature, no policy decision
+// and no anchor, so its receipt is "partial" and has no level. The Go verifier
+// (`infrix verify`) does those.
 
 import { verifyPortablePackage } from './vendor/portableVerifier.js';
 import { buildReceiptFromVerifier, validateReceipt, renderReceiptText } from './vendor/proofReceipt.js';
 import { mountProofReceipt, buildProofReceiptCard } from './vendor/proofReceiptView.js';
 
 /**
- * verifyProof verifies a portable evidence package offline and returns a
- * canonical proof receipt. Pass `{ l0 }` to label which network an L4
- * confirmation would target; the offline verdict is never inflated to L4.
+ * verifyProof checks offline that a portable evidence package is intact and
+ * returns the receipt of that check: status "partial", no level, or "failed".
+ * Pass `{ l0 }` to have the command name the network of the anchor.
  *
  * @param {object} bundle parsed portable evidence package
  * @param {{ l0?: string }} [options]
@@ -26,7 +26,7 @@ export async function verifyProof(bundle, options = {}) {
 
   const opts = {
     evidenceId: typeof bundle.bundleId === 'string' ? bundle.bundleId : undefined,
-    verifier: '@infrix/proof-receipt (offline)',
+    verifier: '@infrix/proof-receipt (package check)',
     command: 'infrix verify <bundle>.infrix.json',
   };
   if (options.l0) {
@@ -36,11 +36,9 @@ export async function verifyProof(bundle, options = {}) {
 
   const receipt = buildReceiptFromVerifier(result, opts);
 
-  // Clear offline vs live labeling: if the caller asked about L0 but the
-  // offline verdict cannot confirm it, say so plainly.
-  if (options.l0 && !receipt.assurance.l0Verified) {
-    receipt.warnings = receipt.warnings || [];
-    receipt.warnings.push(`offline verification only — run \`${opts.command}\` to confirm the L0 anchor (L4)`);
+  // the caller asked about L0, which nothing here looked at
+  if (options.l0) {
+    receipt.warnings.push(`the L0 anchor was not looked for — run \`${opts.command}\``);
   }
   return receipt;
 }

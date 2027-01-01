@@ -1,7 +1,7 @@
 {
   "name": "@infrix/verify",
   "version": "0.2.0",
-  "description": "Canonical browser-side Infrix proof verifier closure (offline portable-proof verification + receipt) shared by the Infrix SDKs and Nexus.",
+  "description": "Browser-side check that an Infrix portable proof package is intact (hashes and parts, offline), shared by the Infrix SDKs and Nexus. It gives no assurance level; `infrix verify` does.",
   "type": "module",
   "main": "src/index.js",
   "exports": {
