@@ -4,6 +4,18 @@ import { SubClient } from '../base';
 import { genCheckBody, genDeclared, genParkedGuard, genPathValue, genQuery } from './runtime';
 import type { GenRest, GenRpc } from './runtime';
 
+/** What GET /v4/intents/dossier answers: every member the route declares. */
+export interface IntentsDossierAnswer {
+  readonly exportedAt: unknown;
+  readonly intentId: unknown;
+  readonly version: unknown;
+}
+
+/** The query parameters GET /v4/intents/dossier declares. */
+export interface IntentsDossierQuery {
+  readonly intentId?: string;
+}
+
 /** What GET /v4/intents/outcome answers: every member the route declares. */
 export interface IntentsOutcomeAnswer {
   readonly audit: unknown;
@@ -251,6 +263,17 @@ export interface IntentsWriteForIdCancelBody {
 
 /** Typed reads of the node's /v4/intents routes, generated from the route census. */
 export class IntentsReads extends SubClient {
+  /** Read GET /v4/intents/dossier. */
+  async dossier(opts: IntentsDossierQuery = {}): Promise<IntentsDossierAnswer> {
+    const query = genQuery('GET /v4/intents/dossier', [['intentId', opts.intentId, 'string']]);
+    const r = await this.rest<Partial<IntentsDossierAnswer>>('GET', `/v4/intents/dossier${query}`);
+    return {
+      exportedAt: genDeclared('GET /v4/intents/dossier', 'exportedAt', r.exportedAt),
+      intentId: genDeclared('GET /v4/intents/dossier', 'intentId', r.intentId),
+      version: genDeclared('GET /v4/intents/dossier', 'version', r.version),
+    };
+  }
+
   /** Read GET /v4/intents/outcome. */
   async outcome(opts: IntentsOutcomeQuery = {}): Promise<IntentsOutcomeAnswer> {
     const query = genQuery('GET /v4/intents/outcome', [['intentId', opts.intentId, 'string']]);

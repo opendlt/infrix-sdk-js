@@ -10,6 +10,7 @@ import { CapabilitiesReads, CapabilitiesWrites } from './capabilities';
 import { CommitteesWrites } from './committees';
 import { ContractSignersReads } from './contract-signers';
 import { ContractsReads } from './contracts';
+import { ControlsReads } from './controls';
 import { CredentialsWrites } from './credentials';
 import { DelegatesReads } from './delegates';
 import { DidReads } from './did';
@@ -49,6 +50,7 @@ export * from './capabilities';
 export * from './committees';
 export * from './contract-signers';
 export * from './contracts';
+export * from './controls';
 export * from './credentials';
 export * from './delegates';
 export * from './did';
@@ -139,6 +141,7 @@ export class GeneratedRouteReads {
   readonly capabilities: CapabilitiesReads;
   readonly contractSigners: ContractSignersReads;
   readonly contracts: ContractsReads;
+  readonly controls: ControlsReads;
   readonly delegates: DelegatesReads;
   readonly did: DidReads;
   readonly disclosures: DisclosuresReads;
@@ -176,6 +179,7 @@ export class GeneratedRouteReads {
     this.capabilities = new CapabilitiesReads(rpc, rest);
     this.contractSigners = new ContractSignersReads(rpc, rest);
     this.contracts = new ContractsReads(rpc, rest);
+    this.controls = new ControlsReads(rpc, rest);
     this.delegates = new DelegatesReads(rpc, rest);
     this.did = new DidReads(rpc, rest);
     this.disclosures = new DisclosuresReads(rpc, rest);
@@ -240,6 +244,7 @@ export const GENERATED_ROUTES: readonly GeneratedRouteInfo[] = [
   { route: 'GET /v4/contracts/{addr}/state', write: false, family: 'contracts', method: 'forAddrState', path: '/v4/contracts/{addr}/state', members: ['blockNumber', 'contract', 'count', 'keys', 'truncated'], bodyFields: [], pathValues: [{ name: 'addr', kind: 'string', allowed: [] }], query: [{ name: 'limit', kind: 'int', allowed: [] }] },
   { route: 'GET /v4/contracts/{addr}/state/{key}', write: false, family: 'contracts', method: 'forAddrStateForKey', path: '/v4/contracts/{addr}/state/{key}', members: ['blockHash', 'blockNumber', 'exists', 'stateRoot', 'value'], bodyFields: [], pathValues: [{ name: 'addr', kind: 'string', allowed: [] }, { name: 'key', kind: 'string', allowed: [] }], query: [] },
   { route: 'GET /v4/contracts/{addr}/state/{key}/proof', write: false, family: 'contracts', method: 'forAddrStateForKeyProof', path: '/v4/contracts/{addr}/state/{key}/proof', members: ['blockHeight', 'contract', 'contractRoot', 'inclusion', 'key', 'keyPath', 'nodeRoot', 'value'], bodyFields: [], pathValues: [{ name: 'addr', kind: 'string', allowed: [] }, { name: 'key', kind: 'string', allowed: [] }], query: [] },
+  { route: 'GET /v4/controls', write: false, family: 'controls', method: 'root', path: '/v4/controls', members: ['actions', 'documents', 'families', 'rulePacks'], bodyFields: [], pathValues: [], query: [{ name: 'document', kind: 'enum', allowed: ['adaptive', 'controls', 'execution-control', 'rule-packs'] }] },
   { route: 'GET /v4/delegates/{url}', write: false, family: 'delegates', method: 'forUrl', path: '/v4/delegates/{url}', members: ['account', 'count', 'delegates'], bodyFields: [], pathValues: [{ name: 'url', kind: 'string', allowed: [] }], query: [] },
   { route: 'GET /v4/delegates/{url}/authorization', write: false, family: 'delegates', method: 'forUrlAuthorization', path: '/v4/delegates/{url}/authorization', members: ['account', 'authorized', 'callAllowed', 'delegate', 'expired', 'keyPage', 'reason'], bodyFields: [], pathValues: [{ name: 'url', kind: 'string', allowed: [] }], query: [{ name: 'delegate', kind: 'string', allowed: [] }, { name: 'function', kind: 'string', allowed: [] }, { name: 'gas', kind: 'int', allowed: [] }, { name: 'value', kind: 'int', allowed: [] }] },
   { route: 'GET /v4/delegates/{url}/chain', write: false, family: 'delegates', method: 'forUrlChain', path: '/v4/delegates/{url}/chain', members: ['account', 'chain', 'depth'], bodyFields: [], pathValues: [{ name: 'url', kind: 'string', allowed: [] }], query: [] },
@@ -252,6 +257,7 @@ export const GENERATED_ROUTES: readonly GeneratedRouteInfo[] = [
   { route: 'GET /v4/evidence/by-intent/{intentId}', write: false, family: 'evidence', method: 'byIntentForIntentId', path: '/v4/evidence/by-intent/{intentId}', members: ['bundles', 'count', 'intentId'], bodyFields: [], pathValues: [{ name: 'intentId', kind: 'string', allowed: [] }], query: [] },
   { route: 'GET /v4/evidence/export', write: false, family: 'evidence', method: 'export', path: '/v4/evidence/export', members: ['bundle', 'bundleId', 'bytes', 'exportHash', 'format'], bodyFields: [], pathValues: [], query: [{ name: 'bundleId', kind: 'string', allowed: [] }, { name: 'format', kind: 'enum', allowed: ['cbor', 'disclosed', 'json', 'package', 'pdf', 'portable'] }] },
   { route: 'GET /v4/evidence/list', write: false, family: 'evidence', method: 'list', path: '/v4/evidence/list', members: ['items', 'pagination', 'scope'], bodyFields: [], pathValues: [], query: [{ name: 'limit', kind: 'int', allowed: [] }] },
+  { route: 'GET /v4/intents/dossier', write: false, family: 'intents', method: 'dossier', path: '/v4/intents/dossier', members: ['exportedAt', 'intentId', 'version'], bodyFields: [], pathValues: [], query: [{ name: 'intentId', kind: 'string', allowed: [] }] },
   { route: 'GET /v4/intents/outcome', write: false, family: 'intents', method: 'outcome', path: '/v4/intents/outcome', members: ['audit', 'created', 'fields', 'id', 'state', 'type', 'updated', 'url', 'version'], bodyFields: [], pathValues: [], query: [{ name: 'intentId', kind: 'string', allowed: [] }] },
   { route: 'GET /v4/intents/submission-signing', write: false, family: 'intents', method: 'submissionSigning', path: '/v4/intents/submission-signing', members: ['canonical', 'digest', 'domain', 'networkId', 'preimage'], bodyFields: [], pathValues: [], query: [{ name: 'request', kind: 'string', allowed: [] }] },
   { route: 'GET /v4/intents/{id}/outcome', write: false, family: 'intents', method: 'forIdOutcome', path: '/v4/intents/{id}/outcome', members: ['audit', 'created', 'createdByIntentId', 'createdByPlanId', 'fields', 'id', 'state', 'type', 'updated', 'url', 'version'], bodyFields: [], pathValues: [{ name: 'id', kind: 'string', allowed: [] }], query: [] },
