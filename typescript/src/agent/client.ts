@@ -11,6 +11,7 @@
  * No telemetry is exported by default.
  */
 
+import { requestJSON } from '../requestJson';
 import type {
   AgentResponse,
   ApprovalRequest,
@@ -76,7 +77,7 @@ export class InfrixAgentClient {
     const res = await this.fetchImpl(this.endpoint + path, {
       method,
       headers: { 'content-type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : requestJSON(body),
     });
     const text = await res.text();
     const parsed = text ? (JSON.parse(text) as T) : ({} as T);

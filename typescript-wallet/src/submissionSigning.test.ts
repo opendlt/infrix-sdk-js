@@ -14,19 +14,49 @@ type FetchLike = (...args: unknown[]) => Promise<unknown>;
 const realFetch = (globalThis as { fetch?: FetchLike }).fetch;
 
 const VECTOR_NETWORK = 'infrix-devnet';
-const VECTOR_REQUEST = String.raw`{"goalType":"OBJECT_CREATE","actor":"acc://alice.acme","purpose":"operational","workflowInstance":"wf-1","customParams":{"objectType":"vault","n":1e21,"small":1.5e-7,"tiny":0.000001,"neg":-0,"f":0.1,"big":12345678901234567890,"s":"a\"b\\c\n\u0001é😀 "},"priority":"urgent","keyPageRef":"acc://alice.acme/book/1","signerPublicKey":"d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a","signature":"00"}`;
-const VECTOR_DIGEST = '6aa789de74e36b654266f0e222e5f04d5eb253c3d8d8c4950fcd66a967368da3';
+const VECTOR_REQUEST = String.raw`{"goalType":"OBJECT_CREATE","actor":"acc://alice.acme","purpose":"operational","workflowInstance":"wf-1","customParams":{"objectType":"vault","n":9007199254740991,"small":1.5e-7,"tiny":0.000001,"neg":-0,"f":0.1,"big":"12345678901234567890","s":"a\"b\\c\n\u0001é😀 "},"priority":"urgent","keyPageRef":"acc://alice.acme/book/1","signerPublicKey":"d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a","signature":"00"}`;
+const VECTOR_DIGEST = 'bb7acc9e34fc68832c3626052d7365bf095e109c7c3cf14127e094ecc52dc1a2';
 
 test('the canonical submission preimage matches the node vector', async () => {
   const canonical = canonicalRequest(JSON.parse(VECTOR_REQUEST));
   assert.ok(!canonical.includes('"signature"'), 'the signature signs itself');
-  assert.ok(canonical.startsWith('{"actor":"acc://alice.acme","customParams":{"big":12345678901234567000,"f":0.1,"n":1e+21,"neg":0,'));
+  assert.ok(canonical.startsWith('{"actor":"acc://alice.acme","customParams":{"big":"12345678901234567890","f":0.1,"n":9007199254740991,"neg":0,'));
   assert.ok(canonical.includes('"small":1.5e-7,"tiny":0.000001}'));
   const digest = toHex(await sha256(submissionPreimage(VECTOR_NETWORK, canonical)));
   assert.equal(digest, VECTOR_DIGEST);
 });
 
+// The same whole numbers, signed text and digest as TestAWholeNumberIsSignedByItsDigits of infrix-core.
+const WHOLE_NUMBERS = { a: 2 ** 53 - 1, b: 2n ** 53n, c: 2n ** 53n + 1n, d: 2n ** 63n, e: 2n ** 64n - 1n, f: -(2n ** 63n) };
+const WHOLE_NUMBERS_CANONICAL =
+  '{"actor":"acc://alice.acme","customParams":{"a":9007199254740991,"b":9007199254740992,"c":9007199254740993,"d":9223372036854775808,"e":18446744073709551615,"f":-9223372036854775808},"goalType":"OBJECT_CREATE"}';
+const WHOLE_NUMBERS_DIGEST = 'd167b0b0776aed174a812825afc150de72f247237a882b2bcccc6088ef035245';
+
+test('a whole number is signed by its digits, as the node signs it', async () => {
+  const canonical = canonicalRequest({ goalType: 'OBJECT_CREATE', actor: 'acc://alice.acme', customParams: WHOLE_NUMBERS });
+  assert.equal(canonical, WHOLE_NUMBERS_CANONICAL);
+  assert.equal(toHex(await sha256(submissionPreimage(VECTOR_NETWORK, canonical))), WHOLE_NUMBERS_DIGEST);
+});
+
+test('an amount past 2^53 - 1 travels and is signed to its last digit, and as a JavaScript number is refused before anything is sent', async () => {
+  const sent: Sent[] = [];
+  node(sent);
+  const wallet = new InfrixWallet('acc://alice.acme', { rpcUrl: 'http://node.test/rpc' });
+  await wallet.generateKey();
+  const goal = (amount: number | bigint): IntentGoal => ({ type: 'SETTLEMENT', customParams: { legs: [{ amount }] } });
+  const opts = { purpose: 'operational', workflowInstance: 'wf-1', keyPageRef: 'acc://alice.acme/book/1' };
+  await within(async () => {
+    await wallet.submitIntent(goal(2n ** 53n + 1n), opts);
+    for (const s of sent) assert.ok(s.body.includes('"amount":9007199254740993'), s.body);
+    assert.deepEqual(sent.map((s) => s.method), ['intent.submissionSigning', 'intent.submit']);
+    await assert.rejects(() => wallet.submitIntent(goal(2 ** 53), opts), /the number 9007199254740992 is past 2\^53 - 1.*state it as a bigint/);
+    await assert.rejects(() => wallet.submitIntent(goal(2n ** 64n), opts), /the whole number 18446744073709551616 is wider than 64 bits: state it as text/);
+  });
+  assert.equal(sent.length, 2, 'a refused amount reached the node');
+});
+
 interface Sent {
+  body: string;
   method: string;
   params: Record<string, unknown>;
 }
@@ -34,8 +64,10 @@ interface Sent {
 // node answers intent.submissionSigning with the material an honest (or, with lie, a dishonest) node publishes, and anything else with an intent.
 function node(sent: Sent[], lie = false): void {
   (globalThis as { fetch?: FetchLike }).fetch = async (_url: unknown, init: unknown) => {
-    const body = JSON.parse((init as { body: string }).body);
-    sent.push({ method: body.method, params: body.params });
+    const text = (init as { body: string }).body;
+    // a whole number past 2^53 - 1 is read as the bigint it was sent as
+    const body = JSON.parse(text.replace(/:(-?\d{16,})/g, ':"bigint $1"'), (_k, v) => (typeof v === 'string' && v.startsWith('bigint ') ? BigInt(v.slice(7)) : v));
+    sent.push({ body: text, method: body.method, params: body.params });
     let result: unknown = { intentId: 'int-1', status: 'pending' };
     if (body.method === 'intent.submissionSigning') {
       const canonical = canonicalRequest(lie ? { ...body.params, priority: 'urgent' } : body.params);

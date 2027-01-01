@@ -25,7 +25,8 @@ export type IntentPriority = (typeof INTENT_PRIORITIES)[number];
 /** An asset and quantity: the node's intent.AssetAmount member for member (core item 2c part 28aa). */
 export interface AssetAmount {
   asset: string;
-  amount: number;
+  /** Past 2^53 - 1 a bigint (requestJson.ts). */
+  amount: number | bigint;
   amountDecimal?: string;
   isMinimum?: boolean;
   isMaximum?: boolean;

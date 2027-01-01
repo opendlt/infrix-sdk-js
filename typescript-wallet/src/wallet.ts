@@ -36,6 +36,7 @@ import { signGovernanceHalf } from './governance-signing';
 import { MemoryKeyStore, KeyStore, KeyInfo } from './keystore';
 import { SubmissionSigningRequest, checkSubmissionSigningRequest } from './submission-signing';
 import { checkRequesterMetadata } from './requester-metadata';
+import { requestJSON } from './requestJson';
 import { SessionManager, SessionScope, SessionKey } from './session';
 import type {
   IntentGoal,
@@ -563,7 +564,7 @@ export class InfrixWallet {
   // ---- Internal RPC ----
 
   private async rpc(method: string, params: Record<string, unknown>): Promise<Record<string, unknown>> {
-    const body = JSON.stringify({ jsonrpc: '2.0', method, params, id: Date.now() });
+    const body = requestJSON({ jsonrpc: '2.0', method, params, id: Date.now() });
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     const token = walletTokens.get(this);
     if (token) headers['Authorization'] = `Bearer ${token}`;
