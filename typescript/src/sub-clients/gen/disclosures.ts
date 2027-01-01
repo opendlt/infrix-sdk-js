@@ -45,6 +45,8 @@ export interface DisclosuresWriteRootBody {
   readonly actor?: unknown;
   readonly approvalRequired?: unknown;
   readonly approvalWaiverReason?: unknown;
+  readonly effectiveUntil?: unknown;
+  readonly effectiveUntilSeconds?: unknown;
   readonly fields?: unknown;
   readonly grantor?: unknown;
   readonly purpose?: unknown;
@@ -109,8 +111,9 @@ export class DisclosuresWrites extends SubClient {
 
   /** Send POST /v4/disclosures. */
   async root(body: DisclosuresWriteRootBody): Promise<DisclosuresWriteRootAnswer> {
-    genCheckBody('POST /v4/disclosures', body, [['actor', false], ['approvalRequired', false], ['approvalWaiverReason', false], ['fields', false], ['grantor', false], ['purpose', false], ['scopeTarget', false], ['scopeType', false], ['targetId', false], ['targetType', false], ['viewer', false], ['workflowStageScope', false]]);
-    const r = await this.rest<Partial<DisclosuresWriteRootAnswer>>('POST', '/v4/disclosures', { actor: body.actor, approvalRequired: body.approvalRequired, approvalWaiverReason: body.approvalWaiverReason, fields: body.fields, grantor: body.grantor, purpose: body.purpose, scopeTarget: body.scopeTarget, scopeType: body.scopeType, targetId: body.targetId, targetType: body.targetType, viewer: body.viewer, workflowStageScope: body.workflowStageScope });
+    genCheckBody('POST /v4/disclosures', body, [['actor', false], ['approvalRequired', false], ['approvalWaiverReason', false], ['effectiveUntil', false], ['effectiveUntilSeconds', false], ['fields', false], ['grantor', false], ['purpose', false], ['scopeTarget', false], ['scopeType', false], ['targetId', false], ['targetType', false], ['viewer', false], ['workflowStageScope', false]]);
+    const r = await this.rest<Partial<DisclosuresWriteRootAnswer>>('POST', '/v4/disclosures', { actor: body.actor, approvalRequired: body.approvalRequired, approvalWaiverReason: body.approvalWaiverReason, effectiveUntil: body.effectiveUntil, effectiveUntilSeconds: body.effectiveUntilSeconds, fields: body.fields, grantor: body.grantor, purpose: body.purpose,
+      scopeTarget: body.scopeTarget, scopeType: body.scopeType, targetId: body.targetId, targetType: body.targetType, viewer: body.viewer, workflowStageScope: body.workflowStageScope });
     return {
       governed: genDeclared('POST /v4/disclosures', 'governed', r.governed),
       status: genDeclared('POST /v4/disclosures', 'status', r.status),
