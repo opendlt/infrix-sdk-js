@@ -22,6 +22,20 @@ export interface IntentsOutcomeQuery {
   readonly intentId?: string;
 }
 
+/** What GET /v4/intents/rules answers: every member the route declares. */
+export interface IntentsRulesAnswer {
+  readonly acknowledgedSubsystems: unknown;
+  readonly actions: unknown;
+  readonly clientCappedDoors: unknown;
+  readonly declaredGoals: unknown;
+  readonly dedicatedDoors: unknown;
+  readonly doorActsAs: unknown;
+  readonly goals: unknown;
+  readonly languagePatterns: unknown;
+  readonly limits: unknown;
+  readonly policyTypes: unknown;
+}
+
 /** What GET /v4/intents/submission-signing answers: every member the route declares. */
 export interface IntentsSubmissionSigningAnswer {
   readonly canonical: unknown;
@@ -265,6 +279,23 @@ export class IntentsReads extends SubClient {
       updated: genDeclared('GET /v4/intents/outcome', 'updated', r.updated),
       url: genDeclared('GET /v4/intents/outcome', 'url', r.url),
       version: genDeclared('GET /v4/intents/outcome', 'version', r.version),
+    };
+  }
+
+  /** Read GET /v4/intents/rules. */
+  async rules(): Promise<IntentsRulesAnswer> {
+    const r = await this.rest<Partial<IntentsRulesAnswer>>('GET', '/v4/intents/rules');
+    return {
+      acknowledgedSubsystems: genDeclared('GET /v4/intents/rules', 'acknowledgedSubsystems', r.acknowledgedSubsystems),
+      actions: genDeclared('GET /v4/intents/rules', 'actions', r.actions),
+      clientCappedDoors: genDeclared('GET /v4/intents/rules', 'clientCappedDoors', r.clientCappedDoors),
+      declaredGoals: genDeclared('GET /v4/intents/rules', 'declaredGoals', r.declaredGoals),
+      dedicatedDoors: genDeclared('GET /v4/intents/rules', 'dedicatedDoors', r.dedicatedDoors),
+      doorActsAs: genDeclared('GET /v4/intents/rules', 'doorActsAs', r.doorActsAs),
+      goals: genDeclared('GET /v4/intents/rules', 'goals', r.goals),
+      languagePatterns: genDeclared('GET /v4/intents/rules', 'languagePatterns', r.languagePatterns),
+      limits: genDeclared('GET /v4/intents/rules', 'limits', r.limits),
+      policyTypes: genDeclared('GET /v4/intents/rules', 'policyTypes', r.policyTypes),
     };
   }
 
