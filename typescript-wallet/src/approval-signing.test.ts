@@ -1,13 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import * as nodeCrypto from 'node:crypto';
 import {
   ApprovalSigningRequest,
   settlementApprovalPreimage,
   approvalSigningDigest,
   approvalSigningPreimage,
   bindApprovalSigningRequest,
+  signApprovalAsEd25519,
 } from './approval-signing';
-import { sha256, toHex } from './crypto';
+import { sha256, signEd25519, toHex } from './crypto';
 
 // THE APPROVAL PREIMAGE IS PINNED TO A SHARED VALUE, NOT A SHARED ROUND TRIP.
 //
@@ -101,4 +103,87 @@ test('a settlement approval on another network is a different statement', () => 
     toHex(settlementApprovalPreimage({ ...base, networkId: 'kermit' })),
     toHex(settlementApprovalPreimage({ ...base, networkId: 'mainnet' }))
   );
+});
+
+// AN APPROVAL IN THE NETWORK'S OWN FORM — the same constants as infrix-core pkg/auth/approval_sign_vector_test.go, which makes them with Accumulate's
+// own signer. The digest and the signature are made here a second time.
+const TYPED_VECTOR_DIGEST = '2dcd273758f6f94c37123711a50a175894954513371e4a36ce7171c5fcb32ec6';
+const TYPED_VECTOR_SIGNATURE =
+  '6aeef78e7ae5bbaffa7201bf300713952e4332c40b57cba7b4ec782558ec3c8bd321ff3e49935d98882b645d7adbc532af0bd2d2b3d83b8e161eaaa498671801';
+
+function envelopeFromSeed(seedHex: string): Uint8Array {
+  const pkcs8 = Buffer.concat([Buffer.from('302e020100300506032b657004220420', 'hex'), Buffer.from(seedHex, 'hex')]);
+  const key = nodeCrypto.createPrivateKey({ key: pkcs8, format: 'der', type: 'pkcs8' });
+  const spki = nodeCrypto.createPublicKey(key).export({ format: 'der', type: 'spki' }) as Buffer;
+  const pub = spki.subarray(spki.length - 32);
+  return new Uint8Array(Buffer.concat([Buffer.from('IFRXED1'), Buffer.from([pkcs8.length >> 8, pkcs8.length & 0xff]), pkcs8, pub]));
+}
+
+function typedInput(): ApprovalSigningRequest {
+  return {
+    networkId: 'kermit',
+    workflowId: 'intent-acc://alice.acme-1',
+    stageId: 'intent-acc://alice.acme-1-gap4-approve',
+    planHash: Array.from({ length: 32 }, (_, i) => i),
+    simulationHash: Array.from({ length: 32 }, (_, i) => 0xff - i),
+    scope: { contractUrl: 'acc://alice.acme/counter', maxGas: 250_000 },
+    signerIdentity: 'acc://alice.acme',
+    signerRole: 'admin',
+    keyPageRef: 'acc://alice.acme/book/1',
+    keyPageVersion: 7,
+    digest: '',
+  };
+}
+
+test('an approval signed as the network ed25519 form matches the vector infrix-core is pinned to', async () => {
+  const key = envelopeFromSeed('42'.repeat(32));
+  const publicKey = key.slice(key.length - 32);
+  const req = typedInput();
+  req.digest = await approvalSigningDigest(req);
+  const sign = (m: Uint8Array) => signEd25519(key, m);
+  const { bound, signature } = await signApprovalAsEd25519(req, 1_700_000_000_000_042, publicKey, sign);
+  assert.equal(bound.digest, TYPED_VECTOR_DIGEST);
+  assert.equal(toHex(signature), TYPED_VECTOR_SIGNATURE);
+  assert.deepEqual([bound.signatureType, bound.signerVersion, bound.signatureTimestamp], ['ed25519', 7, 1_700_000_000_000_042]);
+
+  await assert.rejects(signApprovalAsEd25519({ ...req, keyPageVersion: undefined }, 1, publicKey, sign), /names no version/);
+  await assert.rejects(signApprovalAsEd25519({ ...req, stageId: 'some-other-stage' }, 1, publicKey, sign), /refusing to sign/);
+});
+
+// The wallet signs at the page version the node publishes, and in the bare form only when the node publishes none.
+test('approveIntent signs in the network form at the published page version', async () => {
+  const { InfrixWallet } = await import('./wallet');
+  const { verifyEd25519 } = await import('./crypto');
+  const { governanceSignatureMetadataHash } = await import('./governance-signing');
+  const adi = 'acc://alice.acme';
+  const realFetch = globalThis.fetch;
+  for (const version of [7, undefined]) {
+    const wallet = new InfrixWallet(adi, { rpcUrl: 'http://wallet.test/rpc' });
+    const info = await wallet.generateKey();
+    const material = { ...typedInput(), keyPageVersion: version };
+    material.digest = await approvalSigningDigest(material);
+    let sent: Record<string, unknown> = {};
+    globalThis.fetch = (async (_url: unknown, init: { body: string }) => {
+      const req = JSON.parse(init.body);
+      const result = req.method === 'approval.signing' ? material : ((sent = req.params), { status: 'awaiting_more_approvals' });
+      return { status: 200, json: async () => ({ jsonrpc: '2.0', id: req.id, result }) };
+    }) as never;
+    try {
+      await wallet.approveIntent('intent-acc://alice.acme-1', { keyPageRef: material.keyPageRef, rationale: 'reviewed the plan' });
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+    const bound = { ...material, signerPublicKey: info.publicKey };
+    const raw = Uint8Array.from(Buffer.from(sent.signature as string, 'hex'));
+    if (version === undefined) {
+      assert.deepEqual([sent.signatureAlgorithm, sent.signerVersion, sent.signatureTimestamp], ['ed25519', undefined, undefined]);
+      assert.ok(await verifyEd25519(info.publicKey, approvalSigningPreimage(bound), raw));
+      continue;
+    }
+    const timestamp = sent.signatureTimestamp as number;
+    assert.deepEqual([sent.signatureAlgorithm, sent.signerVersion], ['accumulate:ed25519', 7]);
+    const digest = await sha256(approvalSigningPreimage({ ...bound, signatureType: 'ed25519', signerVersion: 7, signatureTimestamp: timestamp }));
+    const metadata = await governanceSignatureMetadataHash(info.publicKey, material.keyPageRef, 7, timestamp);
+    assert.ok(await verifyEd25519(info.publicKey, await sha256(new Uint8Array([...metadata, ...digest])), raw));
+  }
 });
