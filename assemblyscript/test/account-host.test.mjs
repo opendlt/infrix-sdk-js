@@ -24,29 +24,30 @@ const block = (...items) => Buffer.concat(items.flatMap((i) => {
 /**
  * Run wrapper op. shape reads the call's arguments: 's' a pointer and length, 32 a
  * pointer to 32 bytes, 'n' a number, 'o' the output pointer, 'c' the output and its
- * capacity. The host leaves write at the output and answers code.
+ * capacity. The host leaves write at the output and answers code. calls gathers what it
+ * was asked, for a call that fails.
  */
-async function call(op, inputs, nums, shape, code, write = '') {
-  const calls = [];
+async function call(op, inputs, nums, shape, code, write = '', calls = []) {
   let exp;
   const mem = (ptr, len) => Buffer.from(new Uint8Array(exp.memory.buffer, ptr, len));
   const infrix = {};
   for (const i of WebAssembly.Module.imports(module)) {
     infrix[i.name] = (...args) => {
       const got = [];
-      for (const s of shape) {
+      const answer = Array.isArray(shape) ? { shape, code, write } : shape[i.name]; // one answer for every import, or one each
+      for (const s of answer.shape) {
         const v = args.shift();
         if (s === 's') got.push(mem(v, args.shift()).toString('latin1'));
         else if (s === 32) got.push(mem(v, 32).toString('latin1'));
         else if (s === 'n') got.push(Number(v));
         else {
           if (s === 'c') got.push(args.shift());
-          new Uint8Array(exp.memory.buffer).set(Buffer.from(write), v);
+          new Uint8Array(exp.memory.buffer).set(Buffer.from(answer.write), v);
         }
       }
       assert.equal(args.length, 0, `${i.name} got arguments the test does not read`);
       calls.push([i.name, ...got]);
-      return code;
+      return answer.code;
     };
   }
   exp = (await WebAssembly.instantiate(module, { infrix })).exports;
@@ -221,6 +222,24 @@ test('a shape is read as the node answers it, and a refused read fails the call'
   }
 });
 
+test('a metric is read as the node measured it, and an unmeasured one is not a zero', async () => {
+  for (const [op, inputs, name] of [
+    [55, [], 'env_mission_calls_total'],
+    [56, [], 'env_mission_error_rate'],
+    [57, [], 'env_mission_gas_avg'],
+    [58, [], 'env_mission_uptime'],
+    [59, [], 'env_mission_anomaly_score'],
+    [60, ['error_rate_1pct'], 'env_mission_slo_status'],
+  ]) {
+    const shape = inputs.map(() => 's');
+    for (const [code, want] of [[250000n, 250000], [0n, 0], [-11n, -1]]) {
+      const r = await call(op, inputs, [], shape, code);
+      assert.deepEqual([r.calls, r.result], [[[name, ...inputs]], want], `${name} ${code}`);
+    }
+    await assert.rejects(call(op, inputs, [], shape, -1n), WebAssembly.RuntimeError, `${name} refused`);
+  }
+});
+
 test('a slot base that is not 32 bytes never reaches the host', async () => {
   for (const op of [0, 1]) {
     const r = await call(op, ['short', 'key'], [], [], 32);
@@ -233,4 +252,144 @@ test('every import host.ts declares is reached by a wrapper', () => {
   const wrappers = ['sdk.ts', 'governance.ts'].map((f) => readFileSync(join(root, 'assembly', f), 'utf8')).join('\n');
   assert.ok(declared.length > 100);
   assert.deepEqual(declared.filter((n) => !wrappers.includes(`${n}(`)), []);
+});
+
+test('a key is read as it was at an earlier block, and a refused read is not an absent value', async () => {
+  const shape = ['s', 's', 'n', 'c'];
+  const r = await call(61, [A, 'price'], [40], shape, 3, 'old');
+  assert.deepEqual([r.calls, r.text()], [[['host_temporal_state_at_block', A, 'price', 40, 65536]], 'old']);
+  assert.equal((await call(61, [A, 'price'], [40], shape, 0, 'old')).result, 0); // an empty value
+  assert.equal((await call(61, [A, 'price'], [40], shape, -1)).result, -1); // none
+  for (const code of [-5, -11, -24, -28]) {
+    await assert.rejects(call(61, [A, 'price'], [40], shape, code), WebAssembly.RuntimeError, `${code}`);
+  }
+});
+
+test("a key's changes are read as the node packs them", async () => {
+  // the bytes infrix-core's TestAContractReadsHowItsOwnKeyChanged holds the node to
+  const packed = Buffer.from([0, 0, 0, 0, 0, 1, 0, 0, 2, 0, 0, 0, 97, 98, 255, 255, 255, 255, 7, 0, 0, 0, 0, 0, 0, 0, 255, 255, 255, 255, 0, 0, 0, 0]);
+  const shape = ['s', 'n', 'c'];
+  const r = await call(62, ['price'], [2], shape, 2, packed);
+  assert.deepEqual([r.calls, r.text()], [[['host_temporal_my_state_history', 'price', 2, 65536]], "1099511627776:'ab'>none;7:none>'';"]);
+  assert.equal((await call(62, ['price'], [2], shape, 0, packed)).text(), '');
+  await assert.rejects(call(62, ['price'], [101], shape, -24), WebAssembly.RuntimeError);
+  // a history its first buffer cannot hold is asked for again with room for all of it, and once
+  const larger = [];
+  await assert.rejects(call(62, ['price'], [2], shape, -28, '', larger), WebAssembly.RuntimeError);
+  assert.deepEqual(larger.map((c) => c[3]), [65536, 2 * (16 + 2 * 65536)]);
+});
+
+test('how a contract was called is read as the node counted it', async () => {
+  for (const [op, name] of [[63, 'host_temporal_my_call_count'], [64, 'host_temporal_my_gas_trend'], [65, 'host_temporal_my_unique_callers'],
+    [71, 'host_temporal_my_gas_total'], [74, 'host_sentient_my_value_outflow']]) {
+    for (const code of [0n, 12n]) {
+      const r = await call(op, [], [100], ['n'], code);
+      assert.deepEqual([r.calls, r.result], [[[name, 100]], Number(code)]);
+    }
+    await assert.rejects(call(op, [], [100], ['n'], -12n), WebAssembly.RuntimeError, `${name} refused`);
+  }
+});
+
+test("a contract's last error is read as the node packs it", async () => {
+  // the bytes infrix-core's TestAContractReadsItsLastError holds the node to
+  const packed = Buffer.concat([Buffer.from([7, 0, 0, 0, 0, 1, 0, 0]), Buffer.from('über the limit')]);
+  const r = await call(72, [], [100], ['n', 'c'], packed.length, packed);
+  assert.deepEqual([r.calls, r.text()], [[['host_temporal_my_last_error', 100, 1024]], Buffer.from('1099511627783 über the limit').toString('latin1')]);
+  assert.equal((await call(72, [], [100], ['n', 'c'], 8, packed)).text(), '1099511627783 '); // it said nothing
+  assert.equal((await call(72, [], [100], ['n', 'c'], -1)).result, -1); // none
+  const larger = [];
+  await assert.rejects(call(72, [], [100], ['n', 'c'], -28, '', larger), WebAssembly.RuntimeError);
+  assert.deepEqual(larger.map((c) => c[2]), [1024, 65536]);
+});
+
+test('a feed is read as the node packs it, and one that is not to be acted on is none', async () => {
+  // the bytes infrix-core's TestAContractReadsAFeed holds the node to
+  const packed = Buffer.from([254, 255, 255, 255, 255, 255, 255, 255, 0x98, 0xe0, 0x0e, 0, 3, 0, 0, 0, 0, 1, 0, 0,
+    5, 0, 0, 0, ...Buffer.from('cents'), 8, 0, 0, 0, ...Buffer.from('governed')]);
+  const r = await call(73, ['BTC/USD'], [], ['s', 'c'], packed.length, packed);
+  assert.deepEqual([r.calls, r.text()], [[['host_sentient_feed', 'BTC/USD', 1024]], '-2 975000 1099511627779 cents governed']);
+  for (const code of [-1, -5, -11]) assert.equal((await call(73, ['BTC/USD'], [], ['s', 'c'], code)).result, -1, `${code}`);
+  await assert.rejects(call(73, [''], [], ['s', 'c'], -24), WebAssembly.RuntimeError);
+});
+
+test('a contract reads whether another is quarantined, and a refusal is not a no', async () => {
+  for (const flagged of [0, 1]) {
+    const r = await call(75, [A], [], ['s'], flagged);
+    assert.deepEqual([r.calls, r.result], [[['host_sentient_is_quarantined', A]], flagged]);
+  }
+  await assert.rejects(call(75, [A], [], ['s'], -5), WebAssembly.RuntimeError);
+});
+
+test('a contract reads the level it declared, seals what only it opens, and a refusal is never an answer', async () => {
+  for (const level of [0, 1, 2, 3]) {
+    const r = await call(76, ['salary_alice'], [], ['s'], level);
+    assert.deepEqual([r.calls, r.result], [[['host_shadow_level', 'salary_alice']], level]);
+  }
+  for (const code of [-24, 4]) await assert.rejects(call(76, ['k'], [], ['s'], code), WebAssembly.RuntimeError, `level ${code}`);
+
+  const sealed = await call(77, ['85000'], [], ['s', 'c'], 33, 'n'.repeat(12) + 'cipher' + 't'.repeat(15));
+  assert.deepEqual([sealed.calls, sealed.text()], [[['host_shadow_encrypt', '85000', 33]], 'n'.repeat(12) + 'cipher' + 't'.repeat(15)]);
+  await assert.rejects(call(77, ['85000'], [], ['s', 'c'], -24), WebAssembly.RuntimeError);
+
+  const opened = await call(78, ['s'.repeat(33)], [], ['s', 'c'], 5, '85000');
+  assert.deepEqual([opened.calls, opened.text()], [[['host_shadow_decrypt', 's'.repeat(33), 33]], '85000']);
+  assert.equal((await call(78, ['85000'], [], ['s', 'c'], -1)).result, -1, 'what it did not seal is null');
+  assert.equal((await call(78, ['s'.repeat(28)], [], ['s', 'c'], 0)).result, 0, 'sealed nothing is not null');
+  await assert.rejects(call(78, ['85000'], [], ['s', 'c'], -24), WebAssembly.RuntimeError);
+});
+
+test('a confidential value is a storage value, read with its level and opened when it was sealed', async () => {
+  const get = (code, write = '') => ({ shape: ['s', 'o'], code, write });
+  const host = (open, stored = get(5, '85000')) => ({ host_storage_get: stored, host_shadow_decrypt: { shape: ['s', 'c'], ...open }, host_shadow_level: { shape: ['s'], code: 2, write: '' } });
+  const plain = await call(79, ['salary_alice'], [], host({ code: -1, write: '' }));
+  assert.equal(plain.text(), '85000 2 false');
+  const sealed = await call(79, ['salary_alice'], [], host({ code: 2, write: '42' }));
+  assert.deepEqual([sealed.calls, sealed.text()], [[['host_storage_get', 'salary_alice'], ['host_shadow_decrypt', '85000', 5], ['host_shadow_level', 'salary_alice']], '42 2 true']);
+  const none = await call(79, ['salary_alice'], [], host({ code: -1, write: '' }, get(-1)));
+  assert.deepEqual([none.calls, none.result], [[['host_storage_get', 'salary_alice']], -1]);
+
+  const kept = await call(80, ['salary_alice', '85000'], [], { host_storage_set: { shape: ['s', 's'], code: 0, write: '' }, host_storage_get: get(5, '85000') });
+  assert.deepEqual([kept.calls, kept.text()], [[['host_storage_set', 'salary_alice', '85000'], ['host_storage_get', 'salary_alice']], '85000']);
+});
+
+test('a contract reads the block it runs in and the hashes of those before it', async () => {
+  const hash = 'h'.repeat(32);
+  for (const [op, nums, shape, want] of [[81, [7], ['n', 'o'], ['host_env_block_hash', 7]], [82, [], ['o'], ['host_env_prev_block_hash']]]) {
+    const r = await call(op, [], nums, shape, 32, hash);
+    assert.deepEqual([r.calls, r.text()], [[want], hash]);
+    assert.equal((await call(op, [], nums, shape, 0)).result, -1, 'no such block is null');
+  }
+  const seed = await call(83, [], [], ['o'], 32, 's'.repeat(32));
+  assert.deepEqual([seed.calls, seed.text()], [[['host_env_random_seed']], 's'.repeat(32)]);
+  const limit = await call(84, [], [], [], 100_000_000n);
+  assert.deepEqual([limit.calls, limit.result], [[['host_env_block_gas_limit']], 100_000_000]);
+  for (const [op, name, answer] of [[85, 'host_env_block_proposer', 'acc://node.acme'], [86, 'host_env_chain_id', 'Kermit'], [87, 'host_env_block_info', '{"height":7}']]) {
+    const r = await call(op, [], [], ['c'], answer.length, answer);
+    assert.deepEqual([r.calls, r.text()], [[[name, 4096]], answer]);
+    await assert.rejects(call(op, [], [], ['c'], -28), WebAssembly.RuntimeError);
+  }
+});
+
+test('a contract schedules, cancels and subscribes itself, each a child intent it is told the id of', async () => {
+  const act = (subsystem, action, members) => `{"subsystem":"${subsystem}","action":"${action}","params":{${members}}}`;
+  for (const [op, inputs, nums, own, want] of [
+    [66, ['re"balance'], [90, 1], true, act('temporal', 'schedule', `"contractUrl":"${A}","function":"re\\"balance","arguments":[1,18446744073709551615],"targetBlock":90`)],
+    [66, ['tick'], [90, 0], true, act('temporal', 'schedule', `"contractUrl":"${A}","function":"tick","arguments":[],"targetBlock":90`)],
+    [67, ['tick'], [5, 3], true, act('temporal', 'scheduleRecurring', `"contractUrl":"${A}","function":"tick","arguments":[],"intervalBlocks":5,"maxExecutions":3`)],
+    [68, ['intent-7'], [], false, act('temporal', 'cancelSchedule', '"scheduledBy":"intent-7"')],
+    [69, [B, 'swap', 'on_swap'], [], true, act('events', 'subscribe', `"subscriberContract":"${A}","sourceContract":"${B}","eventName":"swap","handlerFunction":"on_swap"`)],
+    [70, ['intent-9'], [], false, act('events', 'unsubscribe', '"subscribedBy":"intent-9"')],
+  ]) {
+    for (const code of [8, -5]) {
+      const calls = [];
+      const r = await call(op, inputs, nums, {
+        host_env_self_address: { shape: ['o'], code: A.length, write: A },
+        host_intent_submit: { shape: ['s', 's', 'c'], code, write: 'intent-1' },
+      }, 0, '', calls);
+      const submitted = ['host_intent_submit', 'SUBSYSTEM_ACTION', want, 512];
+      assert.deepEqual(calls, own ? [['host_env_self_address'], submitted] : [submitted]);
+      if (code < 0) assert.equal(r.result, -1, 'a refusal is null');
+      else assert.equal(r.text(), 'intent-1');
+    }
+  }
 });

@@ -43,13 +43,20 @@ import {
   host_data_write,
   host_data_write_to,
   host_env_call_depth,
+  host_env_block_gas_limit,
+  host_env_block_hash,
+  host_env_block_info,
+  host_env_block_proposer,
   host_env_call_info,
+  host_env_chain_id,
   host_env_code_hash,
   host_env_code_size,
   host_env_gas_limit,
   host_env_gas_used,
   host_env_is_governed,
   host_env_is_read_only,
+  host_env_prev_block_hash,
+  host_env_random_seed,
   host_env_tx_info,
   host_key_page_add_key,
   host_key_page_remove_key,
@@ -85,6 +92,25 @@ import {
   env_shape_active_since,
   env_shape_time_in,
   env_shape_history,
+  env_mission_calls_total,
+  env_mission_error_rate,
+  env_mission_gas_avg,
+  env_mission_uptime,
+  env_mission_anomaly_score,
+  env_mission_slo_status,
+  host_temporal_state_at_block,
+  host_temporal_my_state_history,
+  host_temporal_my_call_count,
+  host_temporal_my_gas_trend,
+  host_temporal_my_unique_callers,
+  host_temporal_my_gas_total,
+  host_temporal_my_last_error,
+  host_sentient_feed,
+  host_sentient_my_value_outflow,
+  host_sentient_is_quarantined,
+  host_shadow_level,
+  host_shadow_encrypt,
+  host_shadow_decrypt,
   host_crypto_contract_address,
   host_crypto_ed25519_verify,
   host_crypto_secp256k1_verify,
@@ -514,6 +540,64 @@ export namespace Env {
   }
 
   /**
+   * The hash of the block at height: one of the 256 before this call's own. null for any other,
+   * and for one the node holds no record of.
+   */
+  export function blockHash(height: u64): Hash | null {
+    const buffer = new Uint8Array(32);
+    return host_env_block_hash(height, buffer.dataStart) == 32 ? Hash.fromBytes(buffer) : null;
+  }
+
+  /** The hash of the block before this call's own; null in the first block. */
+  export function prevBlockHash(): Hash | null {
+    const buffer = new Uint8Array(32);
+    return host_env_prev_block_hash(buffer.dataStart) == 32 ? Hash.fromBytes(buffer) : null;
+  }
+
+  /**
+   * 32 bytes that differ for every block, transaction and contract, and are the same every time
+   * this call asks. They are derived from values known before the call runs, so whoever submits it
+   * can work them out first: do not let them decide who wins something of value.
+   */
+  export function randomSeed(): Uint8Array {
+    const seed = new Uint8Array(32);
+    host_env_random_seed(seed.dataStart);
+    return seed;
+  }
+
+  /**
+   * The block gas capacity governance had declared when this call's block closed, or 0 while it has
+   * declared none. The node measures its congestion against it; no block is stopped at it.
+   */
+  export function blockGasLimit(): u64 {
+    return host_env_block_gas_limit();
+  }
+
+  /** The identity that closed this call's block. */
+  export function blockProposer(): Address {
+    const buffer = new Uint8Array(MAX_RECORD_SIZE);
+    return Address.fromString(blockText(buffer, host_env_block_proposer(buffer.dataStart, buffer.length)));
+  }
+
+  /** The Accumulate network the node anchors to, such as "Kermit". */
+  export function chainId(): string {
+    const buffer = new Uint8Array(MAX_RECORD_SIZE);
+    return blockText(buffer, host_env_chain_id(buffer.dataStart, buffer.length));
+  }
+
+  /** This call's block as JSON: height, time (Unix seconds), hash, prevHash, proposer, chainId, gasLimit. */
+  export function blockInfoJson(): string {
+    const buffer = new Uint8Array(MAX_RECORD_SIZE);
+    return blockText(buffer, host_env_block_info(buffer.dataStart, buffer.length));
+  }
+
+  /** A text of the block, which always fits: a refusal is a fault, never an empty answer. */
+  function blockText(buffer: Uint8Array, length: i32): string {
+    if (length < 0) throw new Error("the node refused a read of the block: " + length.toString());
+    return text(buffer, length);
+  }
+
+  /**
    * Get the value (tokens) sent with the call
    */
   export function value(): U256 {
@@ -684,6 +768,344 @@ export namespace Shapes {
     const b = new Uint8Array(4096);
     const v = read(env_shape_history(count, b.dataStart), b);
     return String.UTF8.decodeUnsafe(v.dataStart, v.length);
+  }
+}
+
+/**
+ * What the node has measured of this contract. A share is in parts per million: 1,000,000
+ * is all of it. Each read answers NOT_MEASURED, never 0, for a metric the node has no
+ * measurement of: the contract is not monitored, or has had no calls to take a rate of.
+ */
+export namespace Mission {
+  export const NOT_MEASURED: i64 = -1;
+
+  function read(answer: i64): i64 {
+    if (answer == -11) return NOT_MEASURED;
+    assert(answer >= 0, "mission read refused");
+    return answer;
+  }
+
+  /** How many of its calls were measured. */
+  export function callsTotal(): i64 {
+    return read(env_mission_calls_total());
+  }
+
+  /** The share of its calls that failed. */
+  export function errorRate(): i64 {
+    return read(env_mission_error_rate());
+  }
+
+  /** The average gas of a call, in gas units. */
+  export function gasAvg(): i64 {
+    return read(env_mission_gas_avg());
+  }
+
+  /** The share of the measured blocks that hold a call of it. */
+  export function uptime(): i64 {
+    return read(env_mission_uptime());
+  }
+
+  /** How far its recent behaviour is from its baseline. */
+  export function anomalyScore(): i64 {
+    return read(env_mission_anomaly_score());
+  }
+
+  /** Its compliance with the named objective; fails the call when it has none of that name. */
+  export function sloStatus(name: string): i64 {
+    const n = String.UTF8.encode(name);
+    return read(env_mission_slo_status(changetype<usize>(n), n.byteLength));
+  }
+}
+
+/** A JSON string: quotes, backslashes and control characters escaped. */
+function quoted(s: string): string {
+  let out = '"';
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    if (c == 0x22 || c == 0x5c) out += "\\" + s.charAt(i);
+    else if (c < 0x20) out += "\\u00" + (c < 16 ? "0" : "1") + "0123456789abcdef".charAt(c & 15);
+    else out += s.charAt(i);
+  }
+  return out + '"';
+}
+
+/** The members of a parameter map of text; params holds each name followed by its value. */
+function textParams(params: string[]): string {
+  let json = "";
+  for (let i = 0; i < params.length; i += 2) {
+    json += (i > 0 ? "," : "") + quoted(params[i]) + ":" + quoted(params[i + 1]);
+  }
+  return json;
+}
+
+/** Submit one of the node's subsystem acts as a child intent; its id, or null when it is refused. */
+function subsystemAct(subsystem: string, action: string, members: string): string | null {
+  const json = '{"subsystem":' + quoted(subsystem) + ',"action":' + quoted(action) + ',"params":{' + members + "}}";
+  return Governance.submitIntent(Governance.GOAL_SUBSYSTEM_ACTION, Uint8Array.wrap(String.UTF8.encode(json)));
+}
+
+/** One change of a storage key. A null value is none: the change created the key, or deleted it. */
+export class StateChange {
+  /** Built by `Temporal.myStateHistory`. */
+  constructor(public block: u64, public oldValue: Uint8Array | null, public newValue: Uint8Array | null) {}
+}
+
+/** A call that failed: its block, and what it said. */
+export class CallError {
+  /** Built by `Temporal.myLastError`. */
+  constructor(public block: u64, public message: string) {}
+}
+
+/**
+ * The past the node recorded: what a key held at an earlier block, how a key of the
+ * contract's own changed, and how it was called. A read the node refuses fails the call; it
+ * never looks like an answer of nothing.
+ */
+export namespace Temporal {
+  /** The most changes one `myStateHistory` answers. */
+  export const MAX_HISTORY_ENTRIES: u32 = 100;
+  const MAX_VALUE: i32 = 65536;
+
+  /**
+   * What a key of a contract held at the end of a closed block (at most `Context.blockHeight`);
+   * null when nothing. A contract reads its own history, and another's when that contract's
+   * state is open to it.
+   */
+  export function stateAtBlock(contract: Address, key: Uint8Array, block: u64): Uint8Array | null {
+    const u = contract.toBytes();
+    const value = new Uint8Array(MAX_VALUE);
+    const n = host_temporal_state_at_block(u.dataStart, u.length, key.dataStart, key.length, block, value.dataStart, value.length);
+    if (n == -1) return null;
+    assert(n >= 0, "history read refused");
+    return value.slice(0, n);
+  }
+
+  /** The last changes of one of the contract's own keys, newest first. */
+  export function myStateHistory(key: Uint8Array, maxEntries: u32): StateChange[] {
+    // most histories are small; one that is not is asked for again with room for every value
+    const whole = <i32>min(maxEntries, MAX_HISTORY_ENTRIES) * (16 + 2 * MAX_VALUE);
+    let packed = new Uint8Array(min(whole, MAX_VALUE));
+    let n = host_temporal_my_state_history(key.dataStart, key.length, maxEntries, packed.dataStart, packed.length);
+    if (n == -28 && packed.length < whole) {
+      packed = new Uint8Array(whole);
+      n = host_temporal_my_state_history(key.dataStart, key.length, maxEntries, packed.dataStart, packed.length);
+    }
+    assert(n >= 0, "history read refused");
+    const out: StateChange[] = [];
+    let at = 0;
+    for (let i = 0; i < n; i++) {
+      const block = load<u64>(packed.dataStart + at);
+      at += 8;
+      const oldLength = load<u32>(packed.dataStart + at);
+      const oldValue = part(packed, at + 4, oldLength);
+      at += 4 + (oldValue === null ? 0 : <i32>oldLength);
+      const newLength = load<u32>(packed.dataStart + at);
+      const newValue = part(packed, at + 4, newLength);
+      at += 4 + (newValue === null ? 0 : <i32>newLength);
+      out.push(new StateChange(block, oldValue, newValue));
+    }
+    return out;
+  }
+
+  function part(packed: Uint8Array, at: i32, length: u32): Uint8Array | null {
+    if (length == u32.MAX_VALUE) return null;
+    assert(<u64>at + length <= <u64>packed.length, "history cut short");
+    return packed.slice(at, at + <i32>length);
+  }
+
+  function counted(answer: i64): u64 {
+    assert(answer >= 0, "history read refused");
+    return <u64>answer;
+  }
+
+  /** How many calls of the contract its last blocks hold, failed ones included. */
+  export function myCallCount(lastBlocks: u64): u64 {
+    return counted(host_temporal_my_call_count(lastBlocks));
+  }
+
+  /** The average gas of those calls, 0 when there were none. */
+  export function myGasTrend(lastBlocks: u64): u64 {
+    return counted(host_temporal_my_gas_trend(lastBlocks));
+  }
+
+  /** How many different callers made those calls. */
+  export function myUniqueCallers(lastBlocks: u64): u64 {
+    return counted(host_temporal_my_unique_callers(lastBlocks));
+  }
+
+  /** The gas those calls used in all. */
+  export function myGasTotal(lastBlocks: u64): u64 {
+    return counted(host_temporal_my_gas_total(lastBlocks));
+  }
+
+  /** The last of those calls that failed; null when none did. */
+  export function myLastError(lastBlocks: u64): CallError | null {
+    let packed = new Uint8Array(1024);
+    let n = host_temporal_my_last_error(lastBlocks, packed.dataStart, packed.length);
+    if (n == -28) {
+      packed = new Uint8Array(MAX_VALUE);
+      n = host_temporal_my_last_error(lastBlocks, packed.dataStart, packed.length);
+    }
+    if (n == -1) return null;
+    assert(n >= 8, "history read refused");
+    return new CallError(load<u64>(packed.dataStart), String.UTF8.decodeUnsafe(packed.dataStart + 8, n - 8));
+  }
+
+  // SCHEDULES. Each is a governed act this contract submits as a child intent, and answers that
+  // intent's id, null when it is refused. The manifest must declare intent:submit. A contract
+  // schedules calls of itself; only it, and the identity that governs it, may schedule or cancel them.
+
+  function scheduled(action: string, fn: string, args: u64[], when: string): string | null {
+    return subsystemAct("temporal", action,
+      textParams(["contractUrl", Env.selfAddress().toString(), "function", fn]) + ',"arguments":[' + args.join(",") + "]," + when);
+  }
+
+  /** Have the node call fn of this contract at the block, or at the first after it that it can. */
+  export function scheduleAt(block: u64, fn: string, args: u64[]): string | null {
+    return scheduled("schedule", fn, args, '"targetBlock":' + block.toString());
+  }
+
+  /** Have the node call fn of this contract every so many blocks, maxExecutions times, or with 0 until it is cancelled. */
+  export function scheduleRecurring(everyBlocks: u64, fn: string, args: u64[], maxExecutions: u32): string | null {
+    return scheduled("scheduleRecurring", fn, args, '"intervalBlocks":' + everyBlocks.toString() + ',"maxExecutions":' + maxExecutions.toString());
+  }
+
+  /** Cancel the calls a schedule has left; scheduledBy is what the schedule answered. */
+  export function cancelSchedule(scheduledBy: string): string | null {
+    return subsystemAct("temporal", "cancelSchedule", textParams(["scheduledBy", scheduledBy]));
+  }
+}
+
+/** What a data feed says. */
+export class Feed {
+  /** Built by `Sentient.feed`. */
+  constructor(
+    /** The value, in `unit`. A price is in cents. */
+    public value: i64,
+    /** How confident the feed is of it, in millionths. */
+    public confidence: u32,
+    /** The block the value was last set in. */
+    public updatedAt: u64,
+    /** What the value counts, such as "cents". */
+    public unit: string,
+    /** Where the value comes from. */
+    public source: string
+  ) {}
+}
+
+/** What a contract reads of its surroundings while it runs. */
+export namespace Sentient {
+  /**
+   * A data feed of the node, such as "BTC/USD". Null when there is no value to act on: the node
+   * holds no such feed, it is not fresh, or the node does not trust it. An old value is never answered.
+   */
+  export function feed(name: string): Feed | null {
+    const asked = Uint8Array.wrap(String.UTF8.encode(name));
+    const packed = new Uint8Array(1024);
+    const n = host_sentient_feed(asked.dataStart, asked.length, packed.dataStart, packed.length);
+    if (n == -1 || n == -5 || n == -11) return null;
+    assert(n >= 28, "feed read refused");
+    const at = packed.dataStart;
+    const unit = load<u32>(at + 20);
+    const source = load<u32>(at + 24 + unit);
+    return new Feed(load<i64>(at), load<u32>(at + 8), load<u64>(at + 12),
+      String.UTF8.decodeUnsafe(at + 24, unit), String.UTF8.decodeUnsafe(at + 28 + unit, source));
+  }
+
+  /** The value that left the contract in its last blocks: every transfer the node made for it, this call's included. */
+  export function myValueOutflow(lastBlocks: u64): u64 {
+    const total = host_sentient_my_value_outflow(lastBlocks);
+    assert(total >= 0, "outflow read refused");
+    return <u64>total;
+  }
+
+  /**
+   * Whether a contract is quarantined, so that this one can keep from calling it. Asking about a
+   * contract this one may not read about, or that does not exist, fails the call.
+   */
+  export function isQuarantined(contract: Address): bool {
+    const u = contract.toBytes();
+    const flagged = host_sentient_is_quarantined(u.dataStart, u.length);
+    assert(flagged >= 0, "quarantine read refused");
+    return flagged != 0;
+  }
+}
+
+/** Who may read a storage key, as the contract's schema declares it. */
+export enum Visibility {
+  /** Anyone. */
+  Public = 0,
+  /** The identity the key names, as acc://alice.acme for "balance_alice". */
+  OwnerRead = 1,
+  /** The contract's authority. */
+  AuthorityOnly = 2,
+  /** The contract alone. */
+  Private = 3,
+}
+
+/** A value read together with who else may read it. */
+export class PrivateValue {
+  constructor(
+    /** The value, opened when the contract had sealed it. */
+    public data: Uint8Array,
+    public level: Visibility,
+    /** Whether the value was stored sealed by `Shadow.encrypt`. */
+    public decrypted: bool,
+  ) {}
+}
+
+/**
+ * A contract's confidential state. A confidential value is a storage value: the contract's schema
+ * declares who may read each key, the node asks that declaration at every door that reads the
+ * contract's state for someone else, and the contract itself reads all of it.
+ */
+export namespace Shadow {
+  /** Store a value. A contract whose schema declares no visibility keeps nothing from anyone. */
+  export function set(key: string, value: Uint8Array): void {
+    Storage.set(Uint8Array.wrap(String.UTF8.encode(key)), value);
+  }
+
+  /** Read a value the contract stored, whatever its level. Null if the key does not exist. */
+  export function get(key: string): Uint8Array | null {
+    return Storage.get(Uint8Array.wrap(String.UTF8.encode(key)));
+  }
+
+  /** Read a value with its level, and open it if it was stored sealed (storage:encrypted_read). Null if the key does not exist. */
+  export function read(key: string): PrivateValue | null {
+    const stored = get(key);
+    if (stored === null) return null;
+    const opened = decrypt(stored);
+    return opened === null ? new PrivateValue(stored, level(key), false) : new PrivateValue(opened, level(key), true);
+  }
+
+  /** The visibility the contract's schema declares for a storage key. */
+  export function level(key: string): Visibility {
+    const asked = Uint8Array.wrap(String.UTF8.encode(key));
+    const answer = host_shadow_level(asked.dataStart, asked.length);
+    assert(answer >= 0 && answer <= 3, "visibility read refused");
+    return <Visibility>answer;
+  }
+
+  /**
+   * Seal up to 64 KiB of data under the contract's own key (storage:encrypted_write), to put it
+   * where the schema's visibility does not reach: an event, a return value, another contract's
+   * argument. Only this contract opens it, on a node with the same key seed. The same data seals
+   * to the same bytes, so whoever sees two sealed values can tell whether they are equal.
+   */
+  export function encrypt(data: Uint8Array): Uint8Array {
+    const sealed = new Uint8Array(data.length + 28);
+    const n = host_shadow_encrypt(data.dataStart, data.length, sealed.dataStart, sealed.length);
+    assert(n >= 0, "sealing refused");
+    return sealed.slice(0, n);
+  }
+
+  /** Open data this contract sealed (storage:encrypted_read). Null for anything it did not seal. */
+  export function decrypt(data: Uint8Array): Uint8Array | null {
+    const opened = new Uint8Array(data.length);
+    const n = host_shadow_decrypt(data.dataStart, data.length, opened.dataStart, opened.length);
+    if (n == -1) return null;
+    assert(n >= 0, "opening refused");
+    return opened.slice(0, n);
   }
 }
 
@@ -971,25 +1393,8 @@ export namespace L0 {
   // intent's id, null when it is refused. The network is written when the intent has
   // run its plan. The manifest must declare intent:submit and the capability named.
 
-  /** A JSON string: quotes, backslashes and control characters escaped. */
-  function quoted(s: string): string {
-    let out = '"';
-    for (let i = 0; i < s.length; i++) {
-      const c = s.charCodeAt(i);
-      if (c == 0x22 || c == 0x5c) out += "\\" + s.charAt(i);
-      else if (c < 0x20) out += "\\u00" + (c < 16 ? "0" : "1") + "0123456789abcdef".charAt(c & 15);
-      else out += s.charAt(i);
-    }
-    return out + '"';
-  }
-
-  /** params holds each name followed by its value. */
   function ledgerAct(action: string, params: string[]): string | null {
-    let json = '{"subsystem":"l0","action":' + quoted(action) + ',"params":{';
-    for (let i = 0; i < params.length; i += 2) {
-      json += (i > 0 ? "," : "") + quoted(params[i]) + ":" + quoted(params[i + 1]);
-    }
-    return Governance.submitIntent(Governance.GOAL_SUBSYSTEM_ACTION, Uint8Array.wrap(String.UTF8.encode(json + "}}")));
+    return subsystemAct("l0", action, textParams(params));
   }
 
   /** Issue amount of the token issuer to the token account to (token:mint). */
@@ -1032,6 +1437,21 @@ export namespace L0 {
 // =============================================================================
 
 export namespace Events {
+  /**
+   * Have the node call handler of this contract for each event source emits under name;
+   * "*" for either means any. A governed act this contract submits as a child intent: it
+   * answers that intent's id, null when it is refused. The manifest must declare intent:submit.
+   */
+  export function subscribe(source: string, name: string, handler: string): string | null {
+    return subsystemAct("events", "subscribe", textParams([
+      "subscriberContract", Env.selfAddress().toString(), "sourceContract", source, "eventName", name, "handlerFunction", handler]));
+  }
+
+  /** End a subscription; subscribedBy is what subscribe answered. */
+  export function unsubscribe(subscribedBy: string): string | null {
+    return subsystemAct("events", "unsubscribe", textParams(["subscribedBy", subscribedBy]));
+  }
+
   /**
    * Emit an event with topics and data
    */

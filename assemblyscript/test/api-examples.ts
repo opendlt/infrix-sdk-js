@@ -81,12 +81,13 @@ export function env(): bool {
   const self: Address = Env.selfAddress();
 
   const height: u64 = Env.blockHeight();
+  const last: Hash | null = Env.blockHash(height - 1); // one of the 256 blocks before this one, or null
   const left: u64 = Env.gasRemaining();
 
   Env.require(!caller.isEmpty(), ErrorCode.UNAUTHORIZED); // fails the call with that code
   Env.assert(left > 1000, "too little gas left"); // fails the call with that message
   // #endregion
-  return height > 0 && !origin.eq(self);
+  return last !== null && !origin.eq(self);
 }
 
 export function l0(tokens: Address, data: Address, page: Address, to: Address): u32 {
