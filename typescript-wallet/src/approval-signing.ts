@@ -22,6 +22,7 @@
  */
 
 import { sha256, toHex } from './crypto';
+import { governanceSignatureMetadataHash, governanceSigningHash } from './governance-signing';
 import type { GovernanceSigningMaterial } from './governance-signing';
 
 /** The node's published signing material (workflow.ApprovalSigningRequest JSON). */
@@ -45,8 +46,17 @@ export interface ApprovalSigningRequest {
   signerIdentity: string;
   signerRole?: string;
   keyPageRef: string;
+  /**
+   * The version `keyPageRef` has on the network, which a network user signature names (absent when the node reads no network that holds the page). It is
+   * outside the approval digest: a wrong one makes a signature the network refuses.
+   */
+  keyPageVersion?: number;
   /** []byte — base64 (Go's JSON encoding of []byte), or a Uint8Array once bound. */
   signerPublicKey?: string | Uint8Array;
+  /** The network user-signature form the signer chose (signApprovalAsEd25519 sets all three); unset for the bare Ed25519 form. */
+  signatureType?: string;
+  signerVersion?: number;
+  signatureTimestamp?: number;
   digest: string;
   /**
    * The governance half's material when the stage names the app's governance page (core brief 28by row 1): every approval client signs
@@ -150,6 +160,12 @@ export function approvalSigningPreimage(req: ApprovalSigningRequest): Uint8Array
   w.str(req.signerRole ?? '');
   w.str(req.keyPageRef);
   w.str(publicKeyBytes(req.signerPublicKey));
+  if (req.signatureType) {
+    w.str('user-signature');
+    w.str(req.signatureType);
+    w.u64(req.signerVersion);
+    w.u64(req.signatureTimestamp);
+  }
   return w.bytes();
 }
 
@@ -178,6 +194,30 @@ export async function bindApprovalSigningRequest(
   const bound: ApprovalSigningRequest = { ...req, signerPublicKey: publicKey };
   bound.digest = await approvalSigningDigest(bound);
   return { bound, preimage: approvalSigningPreimage(bound) };
+}
+
+/**
+ * Sign an approval as the network's own ed25519 user signature at the version the node publishes for the approver's key page. Such a signature says which
+ * version of the page it was made for, so the approval's proof can show that the page authorized it (G1); the bare form names none and stops at G0.
+ * timestamp is in microseconds, later than the key's last one.
+ */
+export async function signApprovalAsEd25519(
+  req: ApprovalSigningRequest,
+  timestamp: number,
+  publicKey: Uint8Array,
+  sign: (message: Uint8Array) => Promise<Uint8Array>
+): Promise<{ bound: ApprovalSigningRequest; signature: Uint8Array }> {
+  const version = req.keyPageVersion ?? 0;
+  if (!Number.isSafeInteger(version) || version <= 0) throw new Error(`approval signing: the node names no version of ${req.keyPageRef}`);
+  if (!Number.isSafeInteger(timestamp) || timestamp <= 0) throw new Error('approval signing: a network signature needs a timestamp');
+  const { bound } = await bindApprovalSigningRequest(req, publicKey);
+  bound.signatureType = 'ed25519';
+  bound.signerVersion = version;
+  bound.signatureTimestamp = timestamp;
+  bound.digest = await approvalSigningDigest(bound);
+  const metadata = await governanceSignatureMetadataHash(publicKey, req.keyPageRef, version, timestamp);
+  const digest = await sha256(approvalSigningPreimage(bound));
+  return { bound, signature: await sign(await governanceSigningHash(metadata, digest, BigInt(timestamp), 'ed25519')) };
 }
 
 /** Hex of a [32]byte field as published (array or hex). */

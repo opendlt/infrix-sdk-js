@@ -37,10 +37,11 @@ export type {
   WalletAmountResult,
   ApproveIntentOptions,
   ApprovalSubmitResult,
+  SignAgain,
 } from './wallet';
 
 // Canonical approval signing (session 37, S24)
-export { approvalSigningPreimage, approvalSigningDigest, bindApprovalSigningRequest, settlementApprovalPreimage } from './approval-signing';
+export { approvalSigningPreimage, approvalSigningDigest, bindApprovalSigningRequest, signApprovalAsEd25519, settlementApprovalPreimage } from './approval-signing';
 export type { ApprovalSigningRequest, SettlementApprovalStatement } from './approval-signing';
 export { signGovernanceHalf, signGovernanceHalfAs, governanceApprovalPayload, encodeGovernanceTransaction, governanceTransactionHash, governanceSignatureMetadataHash, governanceSigningHash, GOVERNANCE_APPROVAL_TAG, GOVERNANCE_SIGNATURE_TYPES } from './governance-signing';
 export { governanceKeySigner } from './governance-keys';
