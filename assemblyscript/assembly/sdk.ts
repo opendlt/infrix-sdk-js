@@ -92,6 +92,8 @@ import {
   env_shape_active_since,
   env_shape_time_in,
   env_shape_history,
+  env_shape_params,
+  env_shape_param_raw,
   env_mission_calls_total,
   env_mission_error_rate,
   env_mission_gas_avg,
@@ -813,6 +815,36 @@ export namespace Shapes {
     const n = String.UTF8.encode(name), b = new Uint8Array(32);
     assert(env_shape_param_u128(changetype<usize>(n), n.byteLength, b.dataStart + 16) >= 0, "shape parameter refused");
     return U256.fromBeBytes(b);
+  }
+
+  /**
+   * A parameter of any type as JSON, {"type":"u64_array","value":["1","2"]}: a whole number is
+   * decimal text, bytes are 0x-hex. It is the one read of an i128 and of a list. At most 4096 bytes.
+   */
+  export function paramJson(name: string): string {
+    const n = String.UTF8.encode(name), b = new Uint8Array(4096);
+    const v = read(env_shape_param_raw(changetype<usize>(n), n.byteLength, b.dataStart), b);
+    return String.UTF8.decodeUnsafe(v.dataStart, v.length);
+  }
+
+  /** Every parameter of the active shape as one JSON object, name to value, each value as paramJson writes it. At most 4096 bytes. */
+  export function paramsJson(): string {
+    const b = new Uint8Array(4096);
+    const v = read(env_shape_params(b.dataStart), b);
+    return String.UTF8.decodeUnsafe(v.dataStart, v.length);
+  }
+
+  /** A u64_array parameter. */
+  export function paramU64Array(name: string): u64[] {
+    const json = paramJson(name), head = '{"type":"u64_array","value":[';
+    assert(json.startsWith(head), "shape parameter refused");
+    const list = json.substring(head.length, json.length - 2), out = new Array<u64>();
+    if (list.length == 0) return out;
+    const parts = list.split(",");
+    for (let i = 0; i < parts.length; i++) {
+      out.push(U64.parseInt(parts[i].substring(1, parts[i].length - 1)));
+    }
+    return out;
   }
 
   /** The block the active shape was activated at. */

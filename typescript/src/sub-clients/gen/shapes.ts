@@ -30,12 +30,19 @@ export interface ShapesContractsForContractShapesAnswer {
 
 /** What GET /v4/shapes/contracts/{contract}/simulate answers: every member the route declares. */
 export interface ShapesContractsForContractSimulateAnswer {
+  readonly block: unknown;
+  readonly blocks_to_fire: unknown;
   readonly candidates: unknown;
   readonly contract: unknown;
   readonly current_shape: unknown;
   readonly detail: unknown;
+  readonly fired_rule: unknown;
   readonly overrides: unknown;
+  readonly readings: unknown;
+  readonly refusal: unknown;
   readonly simulated: unknown;
+  readonly target_shape: unknown;
+  readonly unused_overrides: unknown;
 }
 
 /** The query parameters GET /v4/shapes/contracts/{contract}/simulate declares. */
@@ -77,12 +84,19 @@ export class ShapesReads extends SubClient {
     const query = genQuery('GET /v4/shapes/contracts/{contract}/simulate', [['overrides', opts.overrides, 'json']]);
     const r = await this.rest<Partial<ShapesContractsForContractSimulateAnswer>>('GET', `/v4/shapes/contracts/${encodeURIComponent(contract)}/simulate${query}`);
     return {
+      block: genDeclared('GET /v4/shapes/contracts/{contract}/simulate', 'block', r.block),
+      blocks_to_fire: genDeclared('GET /v4/shapes/contracts/{contract}/simulate', 'blocks_to_fire', r.blocks_to_fire),
       candidates: genDeclared('GET /v4/shapes/contracts/{contract}/simulate', 'candidates', r.candidates),
       contract: genDeclared('GET /v4/shapes/contracts/{contract}/simulate', 'contract', r.contract),
       current_shape: genDeclared('GET /v4/shapes/contracts/{contract}/simulate', 'current_shape', r.current_shape),
       detail: genDeclared('GET /v4/shapes/contracts/{contract}/simulate', 'detail', r.detail),
+      fired_rule: genDeclared('GET /v4/shapes/contracts/{contract}/simulate', 'fired_rule', r.fired_rule),
       overrides: genDeclared('GET /v4/shapes/contracts/{contract}/simulate', 'overrides', r.overrides),
+      readings: genDeclared('GET /v4/shapes/contracts/{contract}/simulate', 'readings', r.readings),
+      refusal: genDeclared('GET /v4/shapes/contracts/{contract}/simulate', 'refusal', r.refusal),
       simulated: genDeclared('GET /v4/shapes/contracts/{contract}/simulate', 'simulated', r.simulated),
+      target_shape: genDeclared('GET /v4/shapes/contracts/{contract}/simulate', 'target_shape', r.target_shape),
+      unused_overrides: genDeclared('GET /v4/shapes/contracts/{contract}/simulate', 'unused_overrides', r.unused_overrides),
     };
   }
 }

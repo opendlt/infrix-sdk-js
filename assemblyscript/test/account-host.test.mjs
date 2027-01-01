@@ -207,6 +207,8 @@ test('a proof verified only when the host ran the check and it wrote 1', async (
 
 test('a shape is read as the node answers it, and a refused read fails the call', async () => {
   const least = -(2n ** 63n);
+  const drift = '{"type":"i128","value":"-5"}', none = '{"type":"u64_array","value":[]}';
+  const tiers = '{"type":"u64_array","value":["10","18446744073709551615"]}';
   for (const [op, inputs, nums, shape, name, args, code, write, want, refused] of [
     [39, [], [], ['o'], 'env_current_shape', [], 6, 'growth', 'growth', -11],
     [40, ['ltv'], [], ['s'], 'env_shape_param_u64', ['ltv'], 75n, '', 75, -1n],
@@ -219,6 +221,10 @@ test('a shape is read as the node answers it, and a refused read fails the call'
     [46, [], [], [], 'env_shape_active_since', [], 90n, '', 90, -11n],
     [47, ['growth'], [], ['s'], 'env_shape_time_in', ['growth'], 12n, '', 12, -1n],
     [48, [], [5], ['n', 'o'], 'env_shape_history', [5], 2, '[]', '[]', -11],
+    [97, ['drift'], [], ['s', 'o'], 'env_shape_param_raw', ['drift'], drift.length, drift, drift, -1],
+    [98, [], [], ['o'], 'env_shape_params', [], 13, '{"cap":"170"}', '{"cap":"170"}', -28],
+    [99, ['tiers'], [], ['s', 'o'], 'env_shape_param_raw', ['tiers'], tiers.length, tiers, '10 18446744073709551615', -1],
+    [99, ['tiers'], [], ['s', 'o'], 'env_shape_param_raw', ['tiers'], none.length, none, '', -1],
   ]) {
     const r = await call(op, inputs, nums, shape, code, write);
     assert.deepEqual([r.calls, typeof want === 'string' ? r.text() : r.result], [[[name, ...args]], want], name);

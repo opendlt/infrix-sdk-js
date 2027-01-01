@@ -8,6 +8,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { InfrixClient } from './index';
+import type { EvmAccessEntry } from './index';
 
 type FetchLike = (...args: unknown[]) => Promise<unknown>;
 const realFetch = (globalThis as { fetch?: FetchLike }).fetch;
@@ -63,7 +64,7 @@ test('evm.deploy accepts a Uint8Array and hex-encodes it', async () => {
 
 async function deployBody(
   bytecode: string,
-  opts: { authority: string; creation?: boolean; constructorArgs?: string | Uint8Array },
+  opts: { authority: string; creation?: boolean; constructorArgs?: string | Uint8Array; accessList?: EvmAccessEntry[] },
 ): Promise<{ calls: number; cp: Record<string, unknown> }> {
   const c = client();
   let calls = 0;
@@ -174,4 +175,27 @@ test('evm.call submits a governed EVM_CALL intent with contract + calldata', asy
   const cp = p.customParams as Record<string, unknown>;
   assert.equal(cp.contract, 'acc://myco.acme/evm-abc');
   assert.equal(cp.calldata, '70a08231'); // 0x stripped, lowercased
+});
+
+test('evm.deploy and evm.call declare what they will touch (EIP-2930)', async () => {
+  const list = [{ address: '0x' + '11'.repeat(20), storageKeys: ['0x07'] }, { address: 'acc://myco.acme/evm-lib' }];
+  const created = await deployBody('0x60806040', { authority: 'acc://myco.acme', creation: true, accessList: list });
+  assert.deepEqual(created.cp.accessList, list);
+
+  const c = client();
+  const bodies: Record<string, unknown>[] = [];
+  setFetch(async (_url: unknown, init: unknown) => {
+    bodies.push(JSON.parse((init as { body: string }).body).params.customParams);
+    return { json: async () => ({ result: { intentId: 'i', status: 'ok' } }) };
+  });
+  try {
+    await c.evm.call('acc://myco.acme/evm-abc', '0x70a08231', { accessList: list });
+    await c.evm.call('acc://myco.acme/evm-abc', '0x70a08231');
+    await assert.rejects(() => c.evm.deploy('60806040', { authority: 'acc://myco.acme', accessList: list }), /accessList.*creation/);
+  } finally {
+    restoreFetch();
+  }
+  assert.deepEqual(bodies[0].accessList, list);
+  assert.equal('accessList' in bodies[1], false);
+  assert.equal(bodies.length, 2, 'a refused deploy must not reach the node');
 });
