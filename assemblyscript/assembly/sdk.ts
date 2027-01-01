@@ -82,6 +82,7 @@ import {
   host_crypto_merkle_verify,
   host_crypto_plasma_verify,
   host_zkp_verify,
+  host_zkp_disclosed_messages,
   env_current_shape,
   env_shape_param_u64,
   env_shape_param_i64,
@@ -953,6 +954,21 @@ export class StateChange {
 export class CallError {
   /** Built by `Temporal.myLastError`. */
   constructor(public block: u64, public message: string) {}
+}
+
+/**
+ * What a verified BBS+ proof discloses of the document its holder was given:
+ * messages[i] is message indices[i] of it, and hidden is how many were kept back.
+ */
+export class Disclosure {
+  /** Built by `Crypto.disclosedMessages`. */
+  constructor(public indices: u32[], public messages: Uint8Array[], public hidden: u32) {}
+
+  /** The message at index of the signed document, or null when it was kept back. */
+  message(index: u32): Uint8Array | null {
+    const at = this.indices.indexOf(index);
+    return at < 0 ? null : this.messages[at];
+  }
 }
 
 /**
@@ -1897,6 +1913,29 @@ export namespace Crypto {
     const request = String.UTF8.encode(requestJson);
     const output = new Uint8Array(1);
     return host_zkp_verify(changetype<usize>(request), request.byteLength, output.dataStart) == 1 && output[0] == 1;
+  }
+
+  /**
+   * Verify the BBS+ proof of a bbs-proof request and say which messages of the signed
+   * document it discloses; null when it does not verify or the node cannot read it. A
+   * proof is spent once: ask this or `zkpVerify`, not both.
+   */
+  export function disclosedMessages(requestJson: string): Disclosure | null {
+    const request = String.UTF8.encode(requestJson);
+    let answer = new Uint8Array(1024);
+    let length = host_zkp_disclosed_messages(changetype<usize>(request), request.byteLength, answer.dataStart, answer.length);
+    while (length == -28) { // an answer that does not fit spends nothing
+      answer = new Uint8Array(answer.length * 2);
+      length = host_zkp_disclosed_messages(changetype<usize>(request), request.byteLength, answer.dataStart, answer.length);
+    }
+    if (length < 4 || (length - 4) % 36 != 0) return null;
+    const indices: u32[] = [];
+    const messages: Uint8Array[] = [];
+    for (let at = 4; at < length; at += 36) {
+      indices.push(load<u32>(answer.dataStart + at));
+      messages.push(answer.slice(at + 4, at + 36));
+    }
+    return new Disclosure(indices, messages, load<u32>(answer.dataStart));
   }
 
   /**

@@ -1040,6 +1040,21 @@ export declare function host_zkp_verify(
   output_ptr: usize
 ): i32;
 
+/**
+ * Verify the BBS+ proof of a bbs-proof request and write what it discloses: the number
+ * of messages kept back, then the place and the 32 bytes of each disclosed message
+ * (numbers are little-endian u32). Its length, or a negative code: -28 when output_cap
+ * is too small, with nothing spent. Needs crypto:verify.
+ */
+// @ts-ignore: decorator
+@external("infrix", "host_zkp_disclosed_messages")
+export declare function host_zkp_disclosed_messages(
+  request_ptr: usize,
+  request_len: u32,
+  output_ptr: usize,
+  output_cap: u32
+): i32;
+
 // SHAPES. A contract that declares shapes reads the active one, which the node selects.
 
 /** The active shape's name: its length, or a negative code. */

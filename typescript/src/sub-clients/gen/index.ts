@@ -10,6 +10,7 @@ import { CapabilitiesReads, CapabilitiesWrites } from './capabilities';
 import { CommitteesWrites } from './committees';
 import { ContractSignersReads } from './contract-signers';
 import { ContractsReads } from './contracts';
+import { ControlsReads } from './controls';
 import { CredentialsWrites } from './credentials';
 import { DelegatesReads } from './delegates';
 import { DidReads } from './did';
@@ -23,6 +24,7 @@ import { IntentsReads, IntentsWrites } from './intents';
 import { L0Reads } from './l0';
 import { LiveWrites } from './live';
 import { MissionReads, MissionWrites } from './mission';
+import { NetworkReads } from './network';
 import { ObjectsReads, ObjectsWrites } from './objects';
 import { PendingReads } from './pending';
 import { PoliciesReads, PoliciesWrites } from './policies';
@@ -33,6 +35,7 @@ import { SettlementsReads, SettlementsWrites } from './settlements';
 import { ShapesReads } from './shapes';
 import { SwarmsReads, SwarmsWrites } from './swarms';
 import { TrustReads, TrustWrites } from './trust';
+import { ZkProofsReads } from './zk-proofs';
 import { GenRpcReads } from './rpc';
 import { GenRpcActs } from './acts';
 import type { GenQueryKind, GenRest, GenRpc } from './runtime';
@@ -47,6 +50,7 @@ export * from './capabilities';
 export * from './committees';
 export * from './contract-signers';
 export * from './contracts';
+export * from './controls';
 export * from './credentials';
 export * from './delegates';
 export * from './did';
@@ -60,6 +64,7 @@ export * from './intents';
 export * from './l0';
 export * from './live';
 export * from './mission';
+export * from './network';
 export * from './objects';
 export * from './pending';
 export * from './policies';
@@ -70,6 +75,7 @@ export * from './settlements';
 export * from './shapes';
 export * from './swarms';
 export * from './trust';
+export * from './zk-proofs';
 export * from './rpc';
 export * from './acts';
 export { GenParkedError, genCheckBody, genCheckValue, genDeclared, genParkedGuard, genPathValue, genQuery, genRpcParkedGuard } from './runtime';
@@ -135,6 +141,7 @@ export class GeneratedRouteReads {
   readonly capabilities: CapabilitiesReads;
   readonly contractSigners: ContractSignersReads;
   readonly contracts: ContractsReads;
+  readonly controls: ControlsReads;
   readonly delegates: DelegatesReads;
   readonly did: DidReads;
   readonly disclosures: DisclosuresReads;
@@ -143,6 +150,7 @@ export class GeneratedRouteReads {
   readonly intents: IntentsReads;
   readonly l0: L0Reads;
   readonly mission: MissionReads;
+  readonly network: NetworkReads;
   readonly objects: ObjectsReads;
   readonly pending: PendingReads;
   readonly policies: PoliciesReads;
@@ -153,6 +161,7 @@ export class GeneratedRouteReads {
   readonly shapes: ShapesReads;
   readonly swarms: SwarmsReads;
   readonly trust: TrustReads;
+  readonly zkProofs: ZkProofsReads;
   /** The governed writes no hand-written client names. */
   readonly writes: GeneratedRouteWrites;
   /** The served JSON-RPC methods no hand-written client names. */
@@ -170,6 +179,7 @@ export class GeneratedRouteReads {
     this.capabilities = new CapabilitiesReads(rpc, rest);
     this.contractSigners = new ContractSignersReads(rpc, rest);
     this.contracts = new ContractsReads(rpc, rest);
+    this.controls = new ControlsReads(rpc, rest);
     this.delegates = new DelegatesReads(rpc, rest);
     this.did = new DidReads(rpc, rest);
     this.disclosures = new DisclosuresReads(rpc, rest);
@@ -178,6 +188,7 @@ export class GeneratedRouteReads {
     this.intents = new IntentsReads(rpc, rest);
     this.l0 = new L0Reads(rpc, rest);
     this.mission = new MissionReads(rpc, rest);
+    this.network = new NetworkReads(rpc, rest);
     this.objects = new ObjectsReads(rpc, rest);
     this.pending = new PendingReads(rpc, rest);
     this.policies = new PoliciesReads(rpc, rest);
@@ -188,6 +199,7 @@ export class GeneratedRouteReads {
     this.shapes = new ShapesReads(rpc, rest);
     this.swarms = new SwarmsReads(rpc, rest);
     this.trust = new TrustReads(rpc, rest);
+    this.zkProofs = new ZkProofsReads(rpc, rest);
     this.writes = new GeneratedRouteWrites(rpc, rest);
     this.rpcMethods = new GenRpcReads(rpc, rest);
     this.acts = new GenRpcActs(rpc, rest);
@@ -232,6 +244,7 @@ export const GENERATED_ROUTES: readonly GeneratedRouteInfo[] = [
   { route: 'GET /v4/contracts/{addr}/state', write: false, family: 'contracts', method: 'forAddrState', path: '/v4/contracts/{addr}/state', members: ['blockNumber', 'contract', 'count', 'keys', 'truncated'], bodyFields: [], pathValues: [{ name: 'addr', kind: 'string', allowed: [] }], query: [{ name: 'limit', kind: 'int', allowed: [] }] },
   { route: 'GET /v4/contracts/{addr}/state/{key}', write: false, family: 'contracts', method: 'forAddrStateForKey', path: '/v4/contracts/{addr}/state/{key}', members: ['blockHash', 'blockNumber', 'exists', 'stateRoot', 'value'], bodyFields: [], pathValues: [{ name: 'addr', kind: 'string', allowed: [] }, { name: 'key', kind: 'string', allowed: [] }], query: [] },
   { route: 'GET /v4/contracts/{addr}/state/{key}/proof', write: false, family: 'contracts', method: 'forAddrStateForKeyProof', path: '/v4/contracts/{addr}/state/{key}/proof', members: ['blockHeight', 'contract', 'contractRoot', 'inclusion', 'key', 'keyPath', 'nodeRoot', 'value'], bodyFields: [], pathValues: [{ name: 'addr', kind: 'string', allowed: [] }, { name: 'key', kind: 'string', allowed: [] }], query: [] },
+  { route: 'GET /v4/controls', write: false, family: 'controls', method: 'root', path: '/v4/controls', members: ['actions', 'documents', 'families', 'rulePacks'], bodyFields: [], pathValues: [], query: [{ name: 'document', kind: 'enum', allowed: ['adaptive', 'controls', 'execution-control', 'rule-packs'] }] },
   { route: 'GET /v4/delegates/{url}', write: false, family: 'delegates', method: 'forUrl', path: '/v4/delegates/{url}', members: ['account', 'count', 'delegates'], bodyFields: [], pathValues: [{ name: 'url', kind: 'string', allowed: [] }], query: [] },
   { route: 'GET /v4/delegates/{url}/authorization', write: false, family: 'delegates', method: 'forUrlAuthorization', path: '/v4/delegates/{url}/authorization', members: ['account', 'authorized', 'callAllowed', 'delegate', 'expired', 'keyPage', 'reason'], bodyFields: [], pathValues: [{ name: 'url', kind: 'string', allowed: [] }], query: [{ name: 'delegate', kind: 'string', allowed: [] }, { name: 'function', kind: 'string', allowed: [] }, { name: 'gas', kind: 'int', allowed: [] }, { name: 'value', kind: 'int', allowed: [] }] },
   { route: 'GET /v4/delegates/{url}/chain', write: false, family: 'delegates', method: 'forUrlChain', path: '/v4/delegates/{url}/chain', members: ['account', 'chain', 'depth'], bodyFields: [], pathValues: [{ name: 'url', kind: 'string', allowed: [] }], query: [] },
@@ -244,6 +257,7 @@ export const GENERATED_ROUTES: readonly GeneratedRouteInfo[] = [
   { route: 'GET /v4/evidence/by-intent/{intentId}', write: false, family: 'evidence', method: 'byIntentForIntentId', path: '/v4/evidence/by-intent/{intentId}', members: ['bundles', 'count', 'intentId'], bodyFields: [], pathValues: [{ name: 'intentId', kind: 'string', allowed: [] }], query: [] },
   { route: 'GET /v4/evidence/export', write: false, family: 'evidence', method: 'export', path: '/v4/evidence/export', members: ['bundle', 'bundleId', 'bytes', 'exportHash', 'format'], bodyFields: [], pathValues: [], query: [{ name: 'bundleId', kind: 'string', allowed: [] }, { name: 'format', kind: 'enum', allowed: ['cbor', 'disclosed', 'json', 'package', 'pdf', 'portable'] }] },
   { route: 'GET /v4/evidence/list', write: false, family: 'evidence', method: 'list', path: '/v4/evidence/list', members: ['items', 'pagination', 'scope'], bodyFields: [], pathValues: [], query: [{ name: 'limit', kind: 'int', allowed: [] }] },
+  { route: 'GET /v4/intents/dossier', write: false, family: 'intents', method: 'dossier', path: '/v4/intents/dossier', members: ['exportedAt', 'intentId', 'version'], bodyFields: [], pathValues: [], query: [{ name: 'intentId', kind: 'string', allowed: [] }] },
   { route: 'GET /v4/intents/outcome', write: false, family: 'intents', method: 'outcome', path: '/v4/intents/outcome', members: ['audit', 'created', 'fields', 'id', 'state', 'type', 'updated', 'url', 'version'], bodyFields: [], pathValues: [], query: [{ name: 'intentId', kind: 'string', allowed: [] }] },
   { route: 'GET /v4/intents/submission-signing', write: false, family: 'intents', method: 'submissionSigning', path: '/v4/intents/submission-signing', members: ['canonical', 'digest', 'domain', 'networkId', 'preimage'], bodyFields: [], pathValues: [], query: [{ name: 'request', kind: 'string', allowed: [] }] },
   { route: 'GET /v4/intents/{id}/outcome', write: false, family: 'intents', method: 'forIdOutcome', path: '/v4/intents/{id}/outcome', members: ['audit', 'created', 'createdByIntentId', 'createdByPlanId', 'fields', 'id', 'state', 'type', 'updated', 'url', 'version'], bodyFields: [], pathValues: [{ name: 'id', kind: 'string', allowed: [] }], query: [] },
@@ -254,6 +268,7 @@ export const GENERATED_ROUTES: readonly GeneratedRouteInfo[] = [
   { route: 'GET /v4/mission/contracts/{contract}/dashboard', write: false, family: 'mission', method: 'contractsForContractDashboard', path: '/v4/mission/contracts/{contract}/dashboard', members: ['contract', 'dashboard', 'grafana'], bodyFields: [], pathValues: [{ name: 'contract', kind: 'string', allowed: [] }], query: [{ name: 'template', kind: 'string', allowed: [] }] },
   { route: 'GET /v4/mission/traces', write: false, family: 'mission', method: 'traces', path: '/v4/mission/traces', members: ['count', 'retained', 'traces'], bodyFields: [], pathValues: [], query: [{ name: 'limit', kind: 'int', allowed: [] }] },
   { route: 'GET /v4/mission/traces/{tx_hash}', write: false, family: 'mission', method: 'tracesForTxHash', path: '/v4/mission/traces/{tx_hash}', members: ['trace', 'txHash'], bodyFields: [], pathValues: [{ name: 'tx_hash', kind: 'string', allowed: [] }], query: [] },
+  { route: 'GET /v4/network/status-list', write: false, family: 'network', method: 'statusList', path: '/v4/network/status-list', members: ['@context', 'credentialSubject', 'id', 'issuanceDate', 'issuer', 'proof', 'type'], bodyFields: [], pathValues: [], query: [] },
   { route: 'GET /v4/objects/{type}/{id}/provenance', write: false, family: 'objects', method: 'forTypeForIdProvenance', path: '/v4/objects/{type}/{id}/provenance', members: ['createdAt', 'createdBy', 'intentId', 'objectId', 'objectType', 'planId', 'updatedAt', 'version'], bodyFields: [], pathValues: [{ name: 'type', kind: 'string', allowed: [] }, { name: 'id', kind: 'string', allowed: [] }], query: [] },
   { route: 'GET /v4/pending', write: false, family: 'pending', method: 'root', path: '/v4/pending', members: ['items', 'pagination'], bodyFields: [], pathValues: [], query: [{ name: 'id', kind: 'string', allowed: [] }, { name: 'limit', kind: 'int', allowed: [] }, { name: 'offset', kind: 'int', allowed: [] }, { name: 'pluginFamily', kind: 'string', allowed: [] }, { name: 'pluginId', kind: 'string', allowed: [] }, { name: 'state', kind: 'string', allowed: [] }] },
   { route: 'GET /v4/pending/{id}', write: false, family: 'pending', method: 'forId', path: '/v4/pending/{id}', members: ['audit', 'created', 'fields', 'id', 'state', 'type', 'updated', 'url', 'version'], bodyFields: [], pathValues: [{ name: 'id', kind: 'string', allowed: [] }], query: [] },
@@ -267,6 +282,7 @@ export const GENERATED_ROUTES: readonly GeneratedRouteInfo[] = [
   { route: 'GET /v4/shapes/contracts/{contract}/simulate', write: false, family: 'shapes', method: 'contractsForContractSimulate', path: '/v4/shapes/contracts/{contract}/simulate', members: ['block', 'blocks_to_fire', 'candidates', 'contract', 'current_shape', 'detail', 'fired_rule', 'overrides', 'readings', 'refusal', 'simulated', 'target_shape', 'unused_overrides'], bodyFields: [], pathValues: [{ name: 'contract', kind: 'string', allowed: [] }], query: [{ name: 'overrides', kind: 'json', allowed: [] }] },
   { route: 'GET /v4/swarms/{id}/channel', write: false, family: 'swarms', method: 'forIdChannel', path: '/v4/swarms/{id}/channel', members: ['count', 'gas', 'keys', 'swarmId'], bodyFields: [], pathValues: [{ name: 'id', kind: 'string', allowed: [] }], query: [{ name: 'memberAlias', kind: 'resolved_id', allowed: [] }] },
   { route: 'GET /v4/trust/{id}/history', write: false, family: 'trust', method: 'forIdHistory', path: '/v4/trust/{id}/history', members: ['history', 'profileId'], bodyFields: [], pathValues: [{ name: 'id', kind: 'string', allowed: [] }], query: [] },
+  { route: 'GET /v4/zk-proofs', write: false, family: 'zk-proofs', method: 'root', path: '/v4/zk-proofs', members: ['verifies', 'verifyingKeys'], bodyFields: [], pathValues: [], query: [] },
   { route: 'POST /v4/account/checkout', write: false, family: 'account', method: 'checkout', path: '/v4/account/checkout', members: ['url'], bodyFields: [{ name: 'actor', required: false }, { name: 'planId', required: false }, { name: 'purpose', required: false }], pathValues: [], query: [] },
   { route: 'POST /v4/account/plan', write: true, family: 'account', method: 'plan', path: '/v4/account/plan', members: ['intent'], bodyFields: [{ name: 'actor', required: false }, { name: 'planId', required: false }, { name: 'purpose', required: false }], pathValues: [], query: [] },
   { route: 'POST /v4/account/portal', write: false, family: 'account', method: 'portal', path: '/v4/account/portal', members: ['url'], bodyFields: [{ name: 'actor', required: false }, { name: 'purpose', required: false }], pathValues: [], query: [] },
@@ -347,5 +363,6 @@ export const GENERATED_ROUTES: readonly GeneratedRouteInfo[] = [
   { route: 'POST /v4/trust', write: true, family: 'trust', method: 'root', path: '/v4/trust', members: ['domain', 'governed', 'intentId', 'profileId', 'status'], bodyFields: [{ name: 'actor', required: true }, { name: 'bridgeValidators', required: false }, { name: 'dependencyRef', required: true }, { name: 'domain', required: true }, { name: 'label', required: false }, { name: 'profileId', required: true }, { name: 'proofType', required: true }, { name: 'quorumThreshold', required: false },
     { name: 'trustAssumption', required: true }, { name: 'verifierModuleId', required: false }], pathValues: [], query: [] },
   { route: 'POST /v4/trust/{id}/evaluate', write: false, family: 'trust', method: 'forIdEvaluate', path: '/v4/trust/{id}/evaluate', members: ['identity', 'meetsThreshold', 'profileId', 'trustLevel'], bodyFields: [{ name: 'identity', required: true }, { name: 'proofTypes', required: false }, { name: 'scope', required: false }], pathValues: [{ name: 'id', kind: 'string', allowed: [] }], query: [] },
+  { route: 'POST /v4/zk-proofs/verify', write: false, family: 'zk-proofs', method: 'verify', path: '/v4/zk-proofs/verify', members: ['gas', 'results', 'valid'], bodyFields: [{ name: 'requests', required: false }], pathValues: [], query: [] },
   { route: 'PUT /v4/objects/{type}/{id}', write: true, family: 'objects', method: 'forTypeForId', path: '/v4/objects/{type}/{id}', members: ['audit', 'created', 'fields', 'id', 'state', 'type', 'updated', 'url', 'version'], bodyFields: [{ name: 'actor', required: true }, { name: 'fields', required: false }], pathValues: [{ name: 'type', kind: 'string', allowed: [] }, { name: 'id', kind: 'string', allowed: [] }], query: [] },
 ];

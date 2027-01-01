@@ -176,6 +176,13 @@ export function run(op: i32, count: i32, x: i64, y: i64, z: i64): i64 {
     case 97: return text(Shapes.paramJson(s[0]));
     case 98: return text(Shapes.paramsJson());
     case 99: return text(Shapes.paramU64Array(s[0]).join(" "));
+    case 100: {
+      const d = Crypto.disclosedMessages(s[0]);
+      if (d === null) return -1;
+      const said: string[] = [d.hidden.toString(), d.message(0) === null ? "kept" : "shown"];
+      for (let i = 0; i < d.indices.length; i++) said.push(d.indices[i].toString() + "=" + d.message(d.indices[i])![31].toString());
+      return text(said.join(" "));
+    }
   }
   return -2;
 }

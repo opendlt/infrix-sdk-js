@@ -205,6 +205,29 @@ test('a proof verified only when the host ran the check and it wrote 1', async (
   }
 });
 
+test('a disclosure says which message each one is, and is asked again only when it did not fit', async () => {
+  const name = 'host_zkp_disclosed_messages';
+  const disclosed = (hidden, ...entries) => {
+    const b = Buffer.alloc(4 + 36 * entries.length);
+    b.writeUInt32LE(hidden, 0);
+    entries.forEach(([index, last], i) => {
+      b.writeUInt32LE(index, 4 + 36 * i);
+      b[4 + 36 * i + 35] = last;
+    });
+    return b;
+  };
+  const two = disclosed(3, [1, 7], [300, 9]);
+  const r = await call(100, ['{"system":"bbs-proof"}'], [], ['s', 'c'], two.length, two);
+  assert.deepEqual([r.calls, r.text()], [[[name, '{"system":"bbs-proof"}', 1024]], '3 kept 1=7 300=9']);
+  assert.equal((await call(100, ['{}'], [], ['s', 'c'], 40, disclosed(0, [0, 5]))).text(), '0 shown 0=5');
+  for (const refused of [-1, -15, 3, 39]) assert.equal((await call(100, ['{}'], [], ['s', 'c'], refused, two)).result, -1, `${refused}`);
+  const calls = [];
+  const many = disclosed(0, ...Array.from({ length: 40 }, (_, i) => [i + 1, i]));
+  let n = 0;
+  await call(100, ['{}'], [], { [name]: { shape: ['s', 'c'], write: many, get code() { return ++n < 2 ? -28 : many.length; } } }, 0, '', calls);
+  assert.deepEqual(calls, [[name, '{}', 1024], [name, '{}', 2048]]);
+});
+
 test('a shape is read as the node answers it, and a refused read fails the call', async () => {
   const least = -(2n ** 63n);
   const drift = '{"type":"i128","value":"-5"}', none = '{"type":"u64_array","value":[]}';
