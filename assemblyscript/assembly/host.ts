@@ -1121,6 +1121,22 @@ export declare function env_shape_history(
   output_ptr: usize
 ): i32;
 
+/** Every parameter of the active shape as JSON: its length, or a negative code. */
+// @ts-ignore: decorator
+@external("infrix", "env_shape_params")
+export declare function env_shape_params(
+  output_ptr: usize
+): i32;
+
+/** One parameter of any type as JSON, {"type","value"}: its length, or a negative code. */
+// @ts-ignore: decorator
+@external("infrix", "env_shape_param_raw")
+export declare function env_shape_param_raw(
+  name_ptr: usize,
+  name_len: u32,
+  output_ptr: usize
+): i32;
+
 // MISSION METRICS. What the node measured of the calling contract, and of no other. A share
 // is in parts per million; -11 (InvalidState) is a metric the node has not measured.
 

@@ -173,6 +173,9 @@ export function run(op: i32, count: i32, x: i64, y: i64, z: i64): i64 {
     case 94: return Env.gasPrice();
     case 95: return Env.blockTimeNanos();
     case 96: { Env.log(s[0]); return 0; }
+    case 97: return text(Shapes.paramJson(s[0]));
+    case 98: return text(Shapes.paramsJson());
+    case 99: return text(Shapes.paramU64Array(s[0]).join(" "));
   }
   return -2;
 }
