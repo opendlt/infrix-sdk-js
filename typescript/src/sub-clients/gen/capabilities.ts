@@ -62,10 +62,10 @@ export interface CapabilitiesWriteGrantsBody {
   readonly capability: unknown;
   readonly expiry?: unknown;
   readonly grantId?: unknown;
-  readonly grantPurpose?: unknown;
+  readonly grantPurpose: unknown;
   readonly grantee: unknown;
   readonly targetScope?: unknown;
-  readonly workflowStageScope?: unknown;
+  readonly workflowStageScope: unknown;
 }
 
 /** What POST /v4/capabilities/grants/{id}/revoke answers: every member the route declares. */
@@ -146,7 +146,7 @@ export class CapabilitiesWrites extends SubClient {
 
   /** Send POST /v4/capabilities/grants. */
   async grants(body: CapabilitiesWriteGrantsBody): Promise<CapabilitiesWriteGrantsAnswer> {
-    genCheckBody('POST /v4/capabilities/grants', body, [['actor', true], ['capability', true], ['expiry', false], ['grantId', false], ['grantPurpose', false], ['grantee', true], ['targetScope', false], ['workflowStageScope', false]]);
+    genCheckBody('POST /v4/capabilities/grants', body, [['actor', true], ['capability', true], ['expiry', false], ['grantId', false], ['grantPurpose', true], ['grantee', true], ['targetScope', false], ['workflowStageScope', true]]);
     const r = await this.rest<Partial<CapabilitiesWriteGrantsAnswer>>('POST', '/v4/capabilities/grants', { actor: body.actor, capability: body.capability, expiry: body.expiry, grantId: body.grantId, grantPurpose: body.grantPurpose, grantee: body.grantee, targetScope: body.targetScope, workflowStageScope: body.workflowStageScope });
     return {
       governed: genDeclared('POST /v4/capabilities/grants', 'governed', r.governed),

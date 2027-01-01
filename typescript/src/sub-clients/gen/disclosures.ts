@@ -7,11 +7,6 @@ import type { GenRest, GenRpc } from './runtime';
 /** What GET /v4/disclosures/check answers: every member the route declares. */
 export interface DisclosuresCheckAnswer {
   readonly authorized: unknown;
-  readonly hasAccess: unknown;
-  readonly id: unknown;
-  readonly identity: unknown;
-  readonly reason: unknown;
-  readonly state: unknown;
   readonly targetId: unknown;
   readonly targetType: unknown;
   readonly viewer: unknown;
@@ -85,11 +80,6 @@ export class DisclosuresReads extends SubClient {
     const r = await this.rest<Partial<DisclosuresCheckAnswer>>('GET', `/v4/disclosures/check${query}`);
     return {
       authorized: genDeclared('GET /v4/disclosures/check', 'authorized', r.authorized),
-      hasAccess: genDeclared('GET /v4/disclosures/check', 'hasAccess', r.hasAccess),
-      id: genDeclared('GET /v4/disclosures/check', 'id', r.id),
-      identity: genDeclared('GET /v4/disclosures/check', 'identity', r.identity),
-      reason: genDeclared('GET /v4/disclosures/check', 'reason', r.reason),
-      state: genDeclared('GET /v4/disclosures/check', 'state', r.state),
       targetId: genDeclared('GET /v4/disclosures/check', 'targetId', r.targetId),
       targetType: genDeclared('GET /v4/disclosures/check', 'targetType', r.targetType),
       viewer: genDeclared('GET /v4/disclosures/check', 'viewer', r.viewer),

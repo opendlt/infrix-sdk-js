@@ -40,8 +40,9 @@ export interface RolesWriteEmergencyAnswer {
 /** The body members POST /v4/roles/emergency accepts. */
 export interface RolesWriteEmergencyBody {
   readonly actor: unknown;
+  readonly duration?: unknown;
   readonly identity: unknown;
-  readonly justification?: unknown;
+  readonly justification: unknown;
   readonly role: unknown;
   readonly scopeTarget?: unknown;
   readonly scopeType?: unknown;
@@ -94,8 +95,8 @@ export class RolesWrites extends SubClient {
 
   /** Send POST /v4/roles/emergency. */
   async emergency(body: RolesWriteEmergencyBody): Promise<RolesWriteEmergencyAnswer> {
-    genCheckBody('POST /v4/roles/emergency', body, [['actor', true], ['identity', true], ['justification', false], ['role', true], ['scopeTarget', false], ['scopeType', false]]);
-    const r = await this.rest<Partial<RolesWriteEmergencyAnswer>>('POST', '/v4/roles/emergency', { actor: body.actor, identity: body.identity, justification: body.justification, role: body.role, scopeTarget: body.scopeTarget, scopeType: body.scopeType });
+    genCheckBody('POST /v4/roles/emergency', body, [['actor', true], ['duration', false], ['identity', true], ['justification', true], ['role', true], ['scopeTarget', false], ['scopeType', false]]);
+    const r = await this.rest<Partial<RolesWriteEmergencyAnswer>>('POST', '/v4/roles/emergency', { actor: body.actor, duration: body.duration, identity: body.identity, justification: body.justification, role: body.role, scopeTarget: body.scopeTarget, scopeType: body.scopeType });
     return {
       governed: genDeclared('POST /v4/roles/emergency', 'governed', r.governed),
       identity: genDeclared('POST /v4/roles/emergency', 'identity', r.identity),
