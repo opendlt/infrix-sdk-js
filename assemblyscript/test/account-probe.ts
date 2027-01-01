@@ -164,6 +164,15 @@ export function run(op: i32, count: i32, x: i64, y: i64, z: i64): i64 {
     case 85: return text(Env.blockProposer().toString());
     case 86: return text(Env.chainId());
     case 87: return text(Env.blockInfoJson());
+    case 88: { Env.logAt(<u32>x, s[0]); return 0; }
+    case 89: { Env.panic(s[0]); return 0; }
+    case 90: { if (x == 0) throw new Error(s[0]); return a[<i32>x].length; }
+    case 91: return bytes(Env.txData());
+    case 92: return bytes(Calls.returnData());
+    case 93: return Env.txNonce();
+    case 94: return Env.gasPrice();
+    case 95: return Env.blockTimeNanos();
+    case 96: { Env.log(s[0]); return 0; }
   }
   return -2;
 }

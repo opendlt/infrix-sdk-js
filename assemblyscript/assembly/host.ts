@@ -66,6 +66,16 @@ export declare function host_env_block_height(): u64;
 @external("infrix", "host_env_block_time")
 export declare function host_env_block_time(): u64;
 
+/** The current block time in nanoseconds since the Unix epoch */
+// @ts-ignore: decorator
+@external("infrix", "host_env_block_time_nanos")
+export declare function host_env_block_time_nanos(): u64;
+
+/** The price of one gas at the normal priority, in thousandths of a credit */
+// @ts-ignore: decorator
+@external("infrix", "host_env_gas_price")
+export declare function host_env_gas_price(): u64;
+
 /** Get the value (tokens) sent with the call (32 bytes). Returns 32. */
 // @ts-ignore: decorator
 @external("infrix", "host_env_value")
@@ -80,6 +90,21 @@ export declare function host_env_gas_remaining(): u64;
 // @ts-ignore: decorator
 @external("infrix", "host_env_tx_hash")
 export declare function host_env_tx_hash(output_ptr: usize): i32;
+
+/** The number of the governed act the call runs in; 0 outside one */
+// @ts-ignore: decorator
+@external("infrix", "host_env_tx_nonce")
+export declare function host_env_tx_nonce(): u64;
+
+/** The input of the call the act makes. Returns its length, or -28 and nothing written when it is longer than output_cap. */
+// @ts-ignore: decorator
+@external("infrix", "host_env_tx_data")
+export declare function host_env_tx_data(output_ptr: usize, output_cap: u32): i32;
+
+/** What this contract's last call to another contract answered. Returns its length, or -28 and nothing written when it is longer than output_cap. */
+// @ts-ignore: decorator
+@external("infrix", "host_env_return_data")
+export declare function host_env_return_data(output_ptr: usize, output_cap: u32): i32;
 
 // =============================================================================
 // L0 Account Operations
@@ -741,10 +766,20 @@ export declare function host_delegate_call(
 // Utility
 // =============================================================================
 
-/** Log a message (for debugging) */
+/** Log a message at the info level */
 // @ts-ignore: decorator
 @external("infrix", "host_log")
 export declare function host_log(msg_ptr: usize, msg_len: u32): void;
+
+/** Log a message at level 1 (error), 2 (warn), 3 (info), 4 (debug) or 5 (trace). Returns 0, or a negative error code for any other level. */
+// @ts-ignore: decorator
+@external("infrix", "host_log_at")
+export declare function host_log_at(level: u32, msg_ptr: usize, msg_len: u32): i32;
+
+/** End the call as a revert does, naming a fault in the contract; the message is also logged at the error level */
+// @ts-ignore: decorator
+@external("infrix", "host_panic")
+export declare function host_panic(msg_ptr: usize, msg_len: u32): void;
 
 /** Revert the transaction with a message */
 // @ts-ignore: decorator
@@ -759,6 +794,23 @@ export declare function host_assert(
   msg_ptr: usize,
   msg_len: u32
 ): void;
+
+let aborting = false;
+
+/**
+ * What the compiler calls for a thrown error, a failed assert and a failed bounds or null check. Name it in asconfig.json, and the node tells the call's
+ * sender, its caller and the contract's log what went wrong and where; without it they learn only that the contract stopped:
+ *
+ *   "options": { "use": ["abort=~lib/@infrix/sdk/assembly/host/contractAbort"] }
+ */
+export function contractAbort(message: string | null, fileName: string | null, line: u32, column: u32): void {
+  if (!aborting) { // a fault while the message is built ends the call without one
+    aborting = true;
+    const said = String.UTF8.encode((message === null ? "aborted" : message) + " (" + (fileName === null ? "" : fileName) + ":" + line.toString() + ":" + column.toString() + ")");
+    host_panic(changetype<usize>(said), said.byteLength);
+  }
+  unreachable();
+}
 
 // =============================================================================
 // Governance Operations

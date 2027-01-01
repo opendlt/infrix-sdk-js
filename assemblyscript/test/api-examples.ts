@@ -3,7 +3,7 @@
 
 import {
   ABI, ACU20, AccountType, Address, Calls, Contract, Crypto, Env, ErrorCode, Events, Governance, Hash, L0,
-  ReentrancyGuard, Shapes, Storage, StorageMap, Topic, U256, Utils, abiAlloc, abiFree,
+  LogLevel, ReentrancyGuard, Shapes, Storage, StorageMap, Topic, U256, Utils, abiAlloc, abiFree,
 } from "../assembly/index";
 
 export function u256(bytes: Uint8Array): bool {
@@ -86,6 +86,7 @@ export function env(): bool {
 
   Env.require(!caller.isEmpty(), ErrorCode.UNAUTHORIZED); // fails the call with that code
   Env.assert(left > 1000, "too little gas left"); // fails the call with that message
+  Env.logAt(LogLevel.WARN, "running low"); // read in the contract's log, also when the call fails
   // #endregion
   return last !== null && !origin.eq(self);
 }

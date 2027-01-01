@@ -88,6 +88,9 @@ async function instantiateProbe(onSubmit) {
   let exp;
   const imports = {
     infrix: {
+      host_panic(ptr, len) {
+        throw new Error(Buffer.from(new Uint8Array(exp.memory.buffer, ptr, len)).toString('utf8')); // why the contract stopped
+      },
       host_intent_submit(goalPtr, goalLen, paramsPtr, paramsLen, outPtr, outMax) {
         const mem = new Uint8Array(exp.memory.buffer);
         const rec = {
@@ -125,8 +128,8 @@ test('submitIntent reaches the host through host_intent_submit, the import the p
   const imports = WebAssembly.Module.imports(module).map((i) => `${i.module}.${i.name}`);
   assert.deepEqual(
     imports,
-    ['infrix.host_intent_submit'],
-    'the probe must import exactly host_intent_submit; host_governance_submit_intent is not exported by the platform, so a module importing it fails to link',
+    ['infrix.host_panic', 'infrix.host_intent_submit'],
+    'the probe must import host_intent_submit, and host_panic to say why it stopped, and nothing else; host_governance_submit_intent is not exported by the platform, so a module importing it fails to link',
   );
 });
 
