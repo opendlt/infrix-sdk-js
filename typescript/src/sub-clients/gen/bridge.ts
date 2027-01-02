@@ -32,6 +32,7 @@ export interface BridgeMessagesForIdAnswer {
 /** What POST /v4/bridge/receive answers: every member the route declares. */
 export interface BridgeWriteReceiveAnswer {
   readonly governed: unknown;
+  readonly intentId: unknown;
   readonly status: unknown;
 }
 
@@ -48,6 +49,7 @@ export interface BridgeWriteReceiveBody {
 /** What POST /v4/bridge/send answers: every member the route declares. */
 export interface BridgeWriteSendAnswer {
   readonly governed: unknown;
+  readonly intentId: unknown;
   readonly status: unknown;
 }
 
@@ -104,6 +106,7 @@ export class BridgeWrites extends SubClient {
     const r = await this.rest<Partial<BridgeWriteReceiveAnswer>>('POST', '/v4/bridge/receive', { actor: body.actor, messageId: body.messageId, payloadHash: body.payloadHash, proofHex: body.proofHex, sourceChain: body.sourceChain, trustProfileId: body.trustProfileId });
     return {
       governed: genDeclared('POST /v4/bridge/receive', 'governed', r.governed),
+      intentId: genDeclared('POST /v4/bridge/receive', 'intentId', r.intentId),
       status: genDeclared('POST /v4/bridge/receive', 'status', r.status),
     };
   }
@@ -114,6 +117,7 @@ export class BridgeWrites extends SubClient {
     const r = await this.rest<Partial<BridgeWriteSendAnswer>>('POST', '/v4/bridge/send', { actor: body.actor, destChain: body.destChain, legs: body.legs, method: body.method, payload: body.payload, sourceChain: body.sourceChain, value: body.value });
     return {
       governed: genDeclared('POST /v4/bridge/send', 'governed', r.governed),
+      intentId: genDeclared('POST /v4/bridge/send', 'intentId', r.intentId),
       status: genDeclared('POST /v4/bridge/send', 'status', r.status),
     };
   }

@@ -71,6 +71,7 @@ export interface CapabilitiesWriteGrantsBody {
 /** What POST /v4/capabilities/grants/{id}/revoke answers: every member the route declares. */
 export interface CapabilitiesWriteGrantsForIdRevokeAnswer {
   readonly id: unknown;
+  readonly intentId: unknown;
   readonly reason: unknown;
   readonly status: unknown;
 }
@@ -163,6 +164,7 @@ export class CapabilitiesWrites extends SubClient {
     const r = await this.rest<Partial<CapabilitiesWriteGrantsForIdRevokeAnswer>>('POST', `/v4/capabilities/grants/${encodeURIComponent(id)}/revoke`, { actor: body.actor, reason: body.reason });
     return {
       id: genDeclared('POST /v4/capabilities/grants/{id}/revoke', 'id', r.id),
+      intentId: genDeclared('POST /v4/capabilities/grants/{id}/revoke', 'intentId', r.intentId),
       reason: genDeclared('POST /v4/capabilities/grants/{id}/revoke', 'reason', r.reason),
       status: genDeclared('POST /v4/capabilities/grants/{id}/revoke', 'status', r.status),
     };

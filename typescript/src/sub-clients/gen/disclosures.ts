@@ -37,6 +37,8 @@ export interface DisclosuresForIdProofAnswer {
 /** What POST /v4/disclosures answers: every member the route declares. */
 export interface DisclosuresWriteRootAnswer {
   readonly governed: unknown;
+  readonly grantId: unknown;
+  readonly intentId: unknown;
   readonly status: unknown;
 }
 
@@ -63,7 +65,9 @@ export interface DisclosuresWriteKeysAnswer {
   readonly authority: unknown;
   readonly governed: unknown;
   readonly intentId: unknown;
+  readonly keyId: unknown;
   readonly status: unknown;
+  readonly suite: unknown;
 }
 
 /** The body members POST /v4/disclosures/keys accepts. */
@@ -116,6 +120,8 @@ export class DisclosuresWrites extends SubClient {
       scopeTarget: body.scopeTarget, scopeType: body.scopeType, targetId: body.targetId, targetType: body.targetType, viewer: body.viewer, workflowStageScope: body.workflowStageScope });
     return {
       governed: genDeclared('POST /v4/disclosures', 'governed', r.governed),
+      grantId: genDeclared('POST /v4/disclosures', 'grantId', r.grantId),
+      intentId: genDeclared('POST /v4/disclosures', 'intentId', r.intentId),
       status: genDeclared('POST /v4/disclosures', 'status', r.status),
     };
   }
@@ -128,7 +134,9 @@ export class DisclosuresWrites extends SubClient {
       authority: genDeclared('POST /v4/disclosures/keys', 'authority', r.authority),
       governed: genDeclared('POST /v4/disclosures/keys', 'governed', r.governed),
       intentId: genDeclared('POST /v4/disclosures/keys', 'intentId', r.intentId),
+      keyId: genDeclared('POST /v4/disclosures/keys', 'keyId', r.keyId),
       status: genDeclared('POST /v4/disclosures/keys', 'status', r.status),
+      suite: genDeclared('POST /v4/disclosures/keys', 'suite', r.suite),
     };
   }
 }

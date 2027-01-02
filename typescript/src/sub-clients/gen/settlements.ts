@@ -27,6 +27,8 @@ export interface SettlementsForIdStatusAnswer {
 /** What POST /v4/settlements answers: every member the route declares. */
 export interface SettlementsWriteRootAnswer {
   readonly governed: unknown;
+  readonly intentId: unknown;
+  readonly settlementId: unknown;
   readonly status: unknown;
 }
 
@@ -45,6 +47,7 @@ export interface SettlementsWriteRootBody {
 /** What POST /v4/settlements/netting answers: every member the route declares. */
 export interface SettlementsWriteNettingAnswer {
   readonly governed: unknown;
+  readonly intentId: unknown;
   readonly status: unknown;
 }
 
@@ -62,6 +65,7 @@ export interface SettlementsWriteForIdApproveAnswer {
   readonly governed: unknown;
   readonly id: unknown;
   readonly identity: unknown;
+  readonly intentId: unknown;
   readonly role: unknown;
   readonly status: unknown;
 }
@@ -113,6 +117,8 @@ export class SettlementsWrites extends SubClient {
     const r = await this.rest<Partial<SettlementsWriteRootAnswer>>('POST', '/v4/settlements', { actor: body.actor, amount: body.amount, assetType: body.assetType, fromVault: body.fromVault, legs: body.legs, method: body.method, posture: body.posture, toVault: body.toVault });
     return {
       governed: genDeclared('POST /v4/settlements', 'governed', r.governed),
+      intentId: genDeclared('POST /v4/settlements', 'intentId', r.intentId),
+      settlementId: genDeclared('POST /v4/settlements', 'settlementId', r.settlementId),
       status: genDeclared('POST /v4/settlements', 'status', r.status),
     };
   }
@@ -123,6 +129,7 @@ export class SettlementsWrites extends SubClient {
     const r = await this.rest<Partial<SettlementsWriteNettingAnswer>>('POST', '/v4/settlements/netting', { actor: body.actor, assetType: body.assetType, groupId: body.groupId, instructionIds: body.instructionIds, trustProfileId: body.trustProfileId });
     return {
       governed: genDeclared('POST /v4/settlements/netting', 'governed', r.governed),
+      intentId: genDeclared('POST /v4/settlements/netting', 'intentId', r.intentId),
       status: genDeclared('POST /v4/settlements/netting', 'status', r.status),
     };
   }
@@ -136,6 +143,7 @@ export class SettlementsWrites extends SubClient {
       governed: genDeclared('POST /v4/settlements/{id}/approve', 'governed', r.governed),
       id: genDeclared('POST /v4/settlements/{id}/approve', 'id', r.id),
       identity: genDeclared('POST /v4/settlements/{id}/approve', 'identity', r.identity),
+      intentId: genDeclared('POST /v4/settlements/{id}/approve', 'intentId', r.intentId),
       role: genDeclared('POST /v4/settlements/{id}/approve', 'role', r.role),
       status: genDeclared('POST /v4/settlements/{id}/approve', 'status', r.status),
     };

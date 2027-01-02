@@ -36,6 +36,7 @@ export interface PoliciesWriteRootBody {
   readonly reviewCadenceBlocks: unknown;
   readonly rules?: unknown;
   readonly scope?: unknown;
+  readonly template?: unknown;
 }
 
 /** What POST /v4/policies/approval-preflight answers: every member the route declares. */
@@ -90,8 +91,8 @@ export class PoliciesWrites extends SubClient {
 
   /** Send POST /v4/policies. */
   async root(body: PoliciesWriteRootBody): Promise<PoliciesWriteRootAnswer> {
-    genCheckBody('POST /v4/policies', body, [['actor', true], ['approvers', false], ['effect', true], ['evalTier', true], ['name', true], ['policyType', true], ['reviewCadenceBlocks', true], ['rules', false], ['scope', false]]);
-    const r = await this.rest<Partial<PoliciesWriteRootAnswer>>('POST', '/v4/policies', { actor: body.actor, approvers: body.approvers, effect: body.effect, evalTier: body.evalTier, name: body.name, policyType: body.policyType, reviewCadenceBlocks: body.reviewCadenceBlocks, rules: body.rules, scope: body.scope });
+    genCheckBody('POST /v4/policies', body, [['actor', true], ['approvers', false], ['effect', true], ['evalTier', true], ['name', true], ['policyType', true], ['reviewCadenceBlocks', true], ['rules', false], ['scope', false], ['template', false]]);
+    const r = await this.rest<Partial<PoliciesWriteRootAnswer>>('POST', '/v4/policies', { actor: body.actor, approvers: body.approvers, effect: body.effect, evalTier: body.evalTier, name: body.name, policyType: body.policyType, reviewCadenceBlocks: body.reviewCadenceBlocks, rules: body.rules, scope: body.scope, template: body.template });
     return {
       governed: genDeclared('POST /v4/policies', 'governed', r.governed),
       intentId: genDeclared('POST /v4/policies', 'intentId', r.intentId),

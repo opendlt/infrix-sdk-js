@@ -6,6 +6,7 @@ import type { GenRest, GenRpc } from './runtime';
 
 /** What POST /v4/credentials answers: every member the route declares. */
 export interface CredentialsWriteRootAnswer {
+  readonly credentialId: unknown;
   readonly credentialType: unknown;
   readonly governed: unknown;
   readonly intentId: unknown;
@@ -35,6 +36,7 @@ export class CredentialsWrites extends SubClient {
     genCheckBody('POST /v4/credentials', body, [['actor', true], ['claims', false], ['credentialType', false], ['credentialTypes', false], ['expirationDate', false], ['idOverride', false], ['subjectDid', true]]);
     const r = await this.rest<Partial<CredentialsWriteRootAnswer>>('POST', '/v4/credentials', { actor: body.actor, claims: body.claims, credentialType: body.credentialType, credentialTypes: body.credentialTypes, expirationDate: body.expirationDate, idOverride: body.idOverride, subjectDid: body.subjectDid });
     return {
+      credentialId: genDeclared('POST /v4/credentials', 'credentialId', r.credentialId),
       credentialType: genDeclared('POST /v4/credentials', 'credentialType', r.credentialType),
       governed: genDeclared('POST /v4/credentials', 'governed', r.governed),
       intentId: genDeclared('POST /v4/credentials', 'intentId', r.intentId),

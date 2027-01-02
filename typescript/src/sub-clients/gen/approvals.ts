@@ -83,6 +83,7 @@ export interface ApprovalsWriteRootBody {
 /** What POST /v4/approvals/deny answers: every member the route declares. */
 export interface ApprovalsWriteDenyAnswer {
   readonly id: unknown;
+  readonly intentId: unknown;
   readonly reason: unknown;
   readonly status: unknown;
 }
@@ -98,6 +99,7 @@ export interface ApprovalsWriteDenyBody {
 /** What POST /v4/approvals/revoke answers: every member the route declares. */
 export interface ApprovalsWriteRevokeAnswer {
   readonly id: unknown;
+  readonly intentId: unknown;
   readonly reason: unknown;
   readonly status: unknown;
 }
@@ -112,6 +114,7 @@ export interface ApprovalsWriteRevokeBody {
 /** What POST /v4/approvals/{id}/deny answers: every member the route declares. */
 export interface ApprovalsWriteForIdDenyAnswer {
   readonly id: unknown;
+  readonly intentId: unknown;
   readonly reason: unknown;
   readonly status: unknown;
 }
@@ -127,6 +130,7 @@ export interface ApprovalsWriteForIdDenyBody {
 /** What POST /v4/approvals/{id}/revoke answers: every member the route declares. */
 export interface ApprovalsWriteForIdRevokeAnswer {
   readonly id: unknown;
+  readonly intentId: unknown;
   readonly reason: unknown;
   readonly status: unknown;
 }
@@ -217,6 +221,7 @@ export class ApprovalsWrites extends SubClient {
     const r = await this.rest<Partial<ApprovalsWriteDenyAnswer>>('POST', '/v4/approvals/deny', { actor: body.actor, approvalId: body.approvalId, intentId: body.intentId, reason: body.reason });
     return {
       id: genDeclared('POST /v4/approvals/deny', 'id', r.id),
+      intentId: genDeclared('POST /v4/approvals/deny', 'intentId', r.intentId),
       reason: genDeclared('POST /v4/approvals/deny', 'reason', r.reason),
       status: genDeclared('POST /v4/approvals/deny', 'status', r.status),
     };
@@ -228,6 +233,7 @@ export class ApprovalsWrites extends SubClient {
     const r = await this.rest<Partial<ApprovalsWriteRevokeAnswer>>('POST', '/v4/approvals/revoke', { actor: body.actor, approvalId: body.approvalId, reason: body.reason });
     return {
       id: genDeclared('POST /v4/approvals/revoke', 'id', r.id),
+      intentId: genDeclared('POST /v4/approvals/revoke', 'intentId', r.intentId),
       reason: genDeclared('POST /v4/approvals/revoke', 'reason', r.reason),
       status: genDeclared('POST /v4/approvals/revoke', 'status', r.status),
     };
@@ -240,6 +246,7 @@ export class ApprovalsWrites extends SubClient {
     const r = await this.rest<Partial<ApprovalsWriteForIdDenyAnswer>>('POST', `/v4/approvals/${encodeURIComponent(id)}/deny`, { actor: body.actor, approvalId: body.approvalId, intentId: body.intentId, reason: body.reason });
     return {
       id: genDeclared('POST /v4/approvals/{id}/deny', 'id', r.id),
+      intentId: genDeclared('POST /v4/approvals/{id}/deny', 'intentId', r.intentId),
       reason: genDeclared('POST /v4/approvals/{id}/deny', 'reason', r.reason),
       status: genDeclared('POST /v4/approvals/{id}/deny', 'status', r.status),
     };
@@ -252,6 +259,7 @@ export class ApprovalsWrites extends SubClient {
     const r = await this.rest<Partial<ApprovalsWriteForIdRevokeAnswer>>('POST', `/v4/approvals/${encodeURIComponent(id)}/revoke`, { actor: body.actor, approvalId: body.approvalId, reason: body.reason });
     return {
       id: genDeclared('POST /v4/approvals/{id}/revoke', 'id', r.id),
+      intentId: genDeclared('POST /v4/approvals/{id}/revoke', 'intentId', r.intentId),
       reason: genDeclared('POST /v4/approvals/{id}/revoke', 'reason', r.reason),
       status: genDeclared('POST /v4/approvals/{id}/revoke', 'status', r.status),
     };
