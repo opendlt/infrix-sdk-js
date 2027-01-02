@@ -17,6 +17,14 @@ export function loadSampleBundle(): any {
   return JSON.parse(readFileSync(p, 'utf8'));
 }
 
+/** loadForgedPackage is the package written by hand: the word "none" as signature, an anchor transaction that does not exist, its hashes recomputed. */
+export function loadForgedPackage(name = 'forged-package'): any {
+  return JSON.parse(readFileSync(join(verifyFixtures, '..', 'test', 'fixtures', `${name}.json`), 'utf8'));
+}
+
+/** FORGED names every package written by hand. The verifier itself finds forged-chain and forged-batch intact, at L0/ungoverned and at L3/G0. */
+export const FORGED = ['forged-package', 'forged-chain', 'forged-batch'];
+
 /** decodeBundleFile decodes a manifested file (base64) from the share bundle. */
 export function decodeBundleFile(bundle: any, name: string): any {
   const b64 = bundle.files[name];

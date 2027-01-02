@@ -16,13 +16,12 @@ test('extractCinemaSteps pulls the recorded replay steps out of a story bundle',
   }
 });
 
-test('renders the replay timeline with verified status', async () => {
+test('renders the replay timeline with its status', async () => {
   const bundle = loadSampleBundle();
   const result = await verifyStory(bundle);
   const html = renderToStaticMarkup(<InfrixCinemaReplay story={bundle} result={result} />);
   assert.match(html, /class="iw-steps"/);
   assert.match(html, /aria-label="Replay steps"/);
   assert.match(html, /Cinema replay/);
-  // The story verified locally, so the status line is present.
-  assert.match(html, /Verified/);
+  assert.match(html, /Partly checked/);
 });

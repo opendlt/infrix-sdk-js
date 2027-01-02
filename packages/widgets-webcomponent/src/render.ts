@@ -5,7 +5,7 @@
 // pure string functions so they can be tested without a DOM.
 
 import type { VerifyResult } from '@infrix/widgets/verifier';
-import { canonicalBadges } from '@infrix/widgets/verifier';
+import { canonicalBadges, l0Text, statusWord } from '@infrix/widgets/verifier';
 
 export interface RenderOptions {
   theme?: 'light' | 'dark' | 'auto';
@@ -28,10 +28,6 @@ function shell(kind: string, ariaLabel: string, opts: RenderOptions, inner: stri
   );
 }
 
-function statusWord(status: string): string {
-  return status === 'verified' ? 'Verified' : status === 'partial' ? 'Partially verified' : 'Not verified';
-}
-
 function badgesHtml(result: VerifyResult): string {
   const list = canonicalBadges(result);
   if (!list.length) return '';
@@ -45,11 +41,6 @@ function badgesHtml(result: VerifyResult): string {
   return `<ul class="iw-badges" aria-label="Assurance">${items}</ul>`;
 }
 
-function l0Text(r: VerifyResult): string {
-  if (r.l0Verified) return `confirmed${r.network ? ' on ' + escapeHtml(r.network) : ''}`;
-  return r.l0Checked ? 'not confirmed' : 'not checked (offline)';
-}
-
 /** renderReceiptHTML renders a proof-receipt card. */
 export function renderReceiptHTML(result: VerifyResult, opts: RenderOptions = {}): string {
   const warns = result.warnings.length
@@ -60,9 +51,8 @@ export function renderReceiptHTML(result: VerifyResult, opts: RenderOptions = {}
     `<span class="iw-status" data-status="${escapeHtml(result.status)}" role="status">${statusWord(result.status)}</span>` +
     `<p class="iw-honest">${escapeHtml(result.honestLabel)}</p>` +
     `<dl class="iw-grid">` +
-    `<dt>Assurance</dt><dd>${escapeHtml(result.label || '—')}</dd>` +
-    `<dt>Trusts node</dt><dd>${result.nodeTrusted ? 'yes' : 'no'}</dd>` +
-    `<dt>L0 anchor</dt><dd>${l0Text(result)}</dd>` +
+    `<dt>States</dt><dd>${escapeHtml(result.statedLevel || '—')}</dd>` +
+    `<dt>L0 anchor</dt><dd>${escapeHtml(l0Text(result))}</dd>` +
     `</dl>` +
     badgesHtml(result) +
     warns;
@@ -75,11 +65,11 @@ export function renderVerifyResultHTML(result: VerifyResult, opts: RenderOptions
     `<span class="iw-status" data-status="${escapeHtml(result.status)}" role="status">${statusWord(result.status)}</span>` +
     `<p class="iw-honest">${escapeHtml(result.honestLabel)}</p>` +
     badgesHtml(result);
-  return shell('verify', 'Verification result', opts, inner);
+  return shell('verify', 'Check result', opts, inner);
 }
 
 /** renderErrorHTML renders a generic verification error. */
 export function renderErrorHTML(message: string, opts: RenderOptions = {}): string {
-  const inner = `<p class="iw-status" data-status="failed" role="alert">${escapeHtml(message || 'Verification failed.')}</p>`;
-  return shell('verify', 'Verification error', opts, inner);
+  const inner = `<p class="iw-status" data-status="failed" role="alert">${escapeHtml(message || 'The check failed.')}</p>`;
+  return shell('verify', 'Check error', opts, inner);
 }

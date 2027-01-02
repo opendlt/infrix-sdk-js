@@ -7,13 +7,13 @@ import { WidgetShell, StatusLine, BadgeList, Spinner } from './shared.js';
 import type { CommonProps } from './shared.js';
 
 export interface InfrixVerifyButtonProps extends CommonProps {
-  /** A portable evidence package to verify (in memory). */
+  /** A portable evidence package to check (in memory). */
   bundle?: unknown;
   /** A URL to fetch the proof bundle from (the user's own proof). */
   bundleUrl?: string;
   /** An opt-in L0 verification endpoint (nothing is sent without it). */
   l0?: string;
-  /** Button label. Default: "Verify proof". */
+  /** Button label. Default: "Check proof". */
   label?: string;
   /** Override fetch (for the bundleUrl fetch). */
   fetchImpl?: typeof fetch;
@@ -47,7 +47,7 @@ export function InfrixVerifyButton(props: InfrixVerifyButtonProps): JSX.Element 
   }
 
   return (
-    <WidgetShell kind="verify" theme={props.theme} variant={props.variant} className={props.className} ariaLabel="Verify proof">
+    <WidgetShell kind="verify" theme={props.theme} variant={props.variant} className={props.className} ariaLabel="Check proof">
       <button
         type="button"
         className="iw-btn"
@@ -56,11 +56,11 @@ export function InfrixVerifyButton(props: InfrixVerifyButtonProps): JSX.Element 
         aria-busy={phase === 'verifying'}
       >
         {phase === 'verifying' ? <Spinner /> : null}
-        {phase === 'verifying' ? 'Verifying…' : props.label || 'Verify proof'}
+        {phase === 'verifying' ? 'Checking…' : props.label || 'Check proof'}
       </button>
       {phase === 'error' && (
         <p className="iw-status" data-status="failed" role="alert">
-          Verification failed.
+          The check failed.
         </p>
       )}
       {phase === 'done' && result && (

@@ -15,6 +15,8 @@
  * vector is the one infrix-schema's TestRequesterMetadataIsMeasuredAsAClientMeasuresIt pins.
  */
 
+import { requestJSON } from './requestJson';
+
 /** The bound on the compact JSON encoding of a requester's metadata (infrix-schema MaxRequesterMetadataBytes). */
 export const MAX_REQUESTER_METADATA_BYTES = 4096;
 
@@ -25,7 +27,7 @@ const utf8 = new TextEncoder();
 
 /** The size the node measures for a requester's metadata: its compact UTF-8 JSON, with U+2028 and U+2029 at six bytes. */
 export function requesterMetadataSize(metadata: Record<string, unknown>): number {
-  const json = JSON.stringify(metadata);
+  const json = requestJSON(metadata);
   let separators = 0;
   for (const ch of json) {
     if (ch === '\u2028' || ch === '\u2029') separators++;

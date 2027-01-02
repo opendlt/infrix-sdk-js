@@ -11,6 +11,7 @@ import type { AssuranceBadge, AssuranceState } from './labels';
 
 const BOOLEAN_FIELDS: Record<string, boolean> = {
   verified: true,
+  intact: true,
   cryptographicallyVerified: true,
   l0Verified: true,
   replayVerified: true,

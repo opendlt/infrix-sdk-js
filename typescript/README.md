@@ -9,6 +9,31 @@ governance-first execution platform — intents, reads, and the v4 governance AP
 npm install @infrix/client
 ```
 
+## From a sentence to a proof you verified yourself
+
+Start an agent server on your machine with `infrix agent serve`, then:
+
+```ts
+import { Infrix } from "@infrix/client";
+
+const infrix = new Infrix();
+// One intent → one proof. Helpers return a proof receipt by default.
+const receipt = await infrix.app.fromPrompt("escrow releasing on two approvals").prove();
+const verdict = await infrix.verify(receipt.bundle, { l0Pin: receipt.l0Pin }); // offline; node never trusted
+console.log(verdict.assurance, verdict.verified);
+```
+
+`infrix.verify` runs the Go verifier of `infrix verify` in your own process, in Node
+or in a browser. It ships in this package as WebAssembly, and it is run only when
+its SHA-256 is the one the package was built with. A verdict needs something from
+outside the package: the pin of the network it was anchored on (`l0Pin` for a local
+run, `l0Network: "kermit"` for the network whose pin the verifier holds itself), or an
+Accumulate endpoint (`l0`, Node only: it runs the `infrix` program). Without one,
+`intact` says that the hashes match and the parts agree, and `verified` is false.
+
+A bundle from someone else is verified with the same call. Pass it as the text of
+its file, because `JSON.parse` rounds a whole number past 2^53.
+
 ## Usage
 
 ```ts

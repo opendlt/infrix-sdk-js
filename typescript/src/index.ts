@@ -126,8 +126,13 @@ export type {
   CliVerifyResult,
   HostedDevnet,
 } from './flows';
+// The golden path, and the verifier that gives its verdict in this process.
+export { Infrix, PromptedApp, DEFAULT_AGENT_ENDPOINT } from './infrix';
+export type { InfrixOptions, InfrixVerifyOptions, InfrixVerdict, ProvedApp } from './infrix';
+export { verifyOffline, verifyOfflineJSON, verifierManifest } from './proofs/verifier';
+export type { OfflineVerifyOptions, VerifierManifest } from './proofs/verifier';
 export { verifyLocalProof, hasReplayCapsule } from './proofs/verifyLocal';
-export type { VerifyRequire, ProofVerifyResult } from './proofs/verifyLocal';
+export type { VerifyRequire, LocalProofCheck, StatedByPackage, ProofVerifyResult } from './proofs/verifyLocal';
 
 // Priority 01: consumer-grade MetaMask -> Accumulate governed-intent path
 // (recovers the secp256k1 public key; no manual publicKey input).
@@ -235,6 +240,7 @@ export type {
 import type { DevnetEvent } from './types/contract';
 import { parseUserError, InfrixUserError, nodeAuthRequired, nodeRequestRefused } from './userError';
 import { genQuery } from './sub-clients/gen/runtime';
+import { requestJSON } from './requestJson';
 import { checkPathValue, declaredMembers, refuseRemovedArguments, refuseUnknownOptions } from './sub-clients/routeShapes';
 
 // The routes the shapes, swarm and mission reads below answer from; each answer carries exactly the
@@ -652,7 +658,7 @@ export class InfrixClient {
         mergedParams[k] = this.defaultDisclosure[k];
       }
     }
-    const body = JSON.stringify({ jsonrpc: '2.0', method, params: mergedParams, id });
+    const body = requestJSON({ jsonrpc: '2.0', method, params: mergedParams, id });
     const rpcHeaders: Record<string, string> = { 'Content-Type': 'application/json' };
     if (this.apiToken) rpcHeaders['Authorization'] = `Bearer ${this.apiToken}`;
     const res = await fetch(this.rpcUrl, {
@@ -713,7 +719,7 @@ export class InfrixClient {
       headers['X-Workflow-Instance'] = this.defaultDisclosure.workflowInstance;
     const init: RequestInit = { method, headers };
     if (body !== undefined) {
-      init.body = JSON.stringify(body);
+      init.body = requestJSON(body);
     }
     const res = await fetch(url, init);
     if (res.status === 401) throw nodeAuthRequired(this.apiToken !== undefined);

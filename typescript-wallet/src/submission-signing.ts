@@ -9,13 +9,16 @@
  *   str("infrix/intent-submission-signature/v1") || str(networkId) || str(canonical request)
  *
  * where str is a 4-byte big-endian length and the UTF-8 bytes, and the canonical request is the request object
- * without its "signature" member, written with members sorted by UTF-16 code units, no whitespace, and strings and
- * numbers as JSON.stringify writes them (workflow.SubmissionCanonicalJSON on the node). The node publishes the
+ * without its "signature" member, written with members sorted by UTF-16 code units, no whitespace, strings and
+ * fractions as JSON.stringify writes them, and a whole number of 64 bits by its digits (requestJson.ts here,
+ * workflow.SubmissionCanonicalJSON on the node). It is not RFC 8785 (JCS), which writes every number as a double and so
+ * gives 9007199254740993 and 9007199254740992 one text: here the signature covers the last digit. The node publishes the
  * material for a request (intent.submissionSigning); the wallet derives the canonical request and the preimage
  * itself and signs only when its own derivation matches the node's. The two implementations are pinned to one
  * shared vector (submission-signing.test.ts here, s28aa_submission_signing_vector_test.go in infrix-core).
  */
 import { sha256, toHex } from './crypto';
+import { sortedJSON } from './requestJson';
 
 export const SUBMISSION_SIGNING_DOMAIN = 'infrix/intent-submission-signature/v1';
 
@@ -30,31 +33,13 @@ export interface SubmissionSigningRequest {
 
 /** canonicalJSON writes a JSON value in the one canonical form the node derives. */
 export function canonicalJSON(v: unknown): string {
-  if (v === null || typeof v !== 'object') {
-    if (typeof v === 'number' && !Number.isFinite(v)) throw new Error(`a JSON number cannot be ${v}`);
-    if (v === undefined || typeof v === 'function' || typeof v === 'symbol' || typeof v === 'bigint') {
-      throw new Error(`${typeof v} is not a JSON value`);
-    }
-    return JSON.stringify(v);
-  }
-  if (Array.isArray(v)) return '[' + v.map(canonicalJSON).join(',') + ']';
-  const o = v as Record<string, unknown>;
-  return (
-    '{' +
-    Object.keys(o)
-      .filter((k) => o[k] !== undefined)
-      .sort()
-      .map((k) => JSON.stringify(k) + ':' + canonicalJSON(o[k]))
-      .join(',') +
-    '}'
-  );
+  return sortedJSON(v);
 }
 
-/** canonicalRequest is the signed content of a request: the request without its signature member. */
+/** canonicalRequest is the signed content of a request: the request without its signature member, as it travels. */
 export function canonicalRequest(request: Record<string, unknown>): string {
   const { signature: _omitted, ...rest } = request;
-  // the request as it travels: what JSON.stringify sends is what the node decodes
-  return canonicalJSON(JSON.parse(JSON.stringify(rest)));
+  return canonicalJSON(rest);
 }
 
 function lengthPrefixed(s: string): Uint8Array {

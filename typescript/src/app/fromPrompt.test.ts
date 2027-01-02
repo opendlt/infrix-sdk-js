@@ -7,7 +7,7 @@ import { InfrixAgentClient } from '../agent/client.js';
 // honestAssurance is the verifier verdict a healthy local run produces
 // (agent Assurance shape: never trusts the node).
 const honestAssurance = {
-  proofLevel: 'L3', governanceLevel: 'G2', trustsInfrixNode: false,
+  verified: true, intact: true, proofLevel: 'L4', governanceLevel: 'G2', trustsInfrixNode: false,
   l0Verified: false, replayVerified: true,
 };
 
@@ -40,7 +40,7 @@ test('fromPrompt one-liner: build → run → verify → share', async () => {
   const app = await fromPrompt('regulated escrow with proof of release', { client });
   const run = await app.run();
   const receipt = await run.verify();
-  assert.equal(receipt.assurance.proofLevel, 'L3');
+  assert.equal(receipt.assurance.proofLevel, 'L4');
   assert.equal(receipt.assurance.trustsInfrixNode, false);
   const bundle = await receipt.share();
   assert.ok(bundle, 'a verified receipt yields a share bundle');
@@ -55,6 +55,27 @@ test('fromPrompt cannot hide a failed proof: verify throws', async () => {
   });
   const app = await fromPrompt('escrow', { client });
   const run = await app.run();
+  await assert.rejects(run.verify(), /did not verify/);
+});
+
+test('a run that is intact and not verified yields no receipt, and a local run is checked against the pin the agent names', async () => {
+  const seen: Array<{ url: string; body: any }> = [];
+  const pin = '/work/.infrixapp/escrow/runs/run-1/pin.local-embedded.json';
+  const verdict = { ok: true, action: 'app.verify', assurance: honestAssurance as Record<string, unknown>, artifacts: [], nextActions: [], warnings: [], errors: [] };
+  const client = makeRecordingClient({
+    'app.run': { ok: true, action: 'app.run', assurance: honestAssurance, data: { l0Pin: pin }, artifacts: [], nextActions: [], warnings: [], errors: [] },
+    'app.verify': verdict,
+  }, seen);
+  const run = await (await fromPrompt('escrow', { client })).run();
+  await run.verify();
+  assert.equal(seen.filter((c) => c.body.action === 'app.verify').pop()!.body.input.l0Pin, pin);
+  await run.verify({ endpoint: 'kermit' });
+  assert.equal(seen.filter((c) => c.body.action === 'app.verify').pop()!.body.input.endpoint, 'kermit');
+
+  // A package that somebody wrote themselves reads L3/G0 and intact.
+  verdict.assurance = { ...honestAssurance, verified: false, proofLevel: 'L3', governanceLevel: 'G0' };
+  await assert.rejects(run.verify(), /intact, not verified/);
+  verdict.assurance = { ...honestAssurance, verified: false, intact: false };
   await assert.rejects(run.verify(), /did not verify/);
 });
 
@@ -84,7 +105,7 @@ const nodeRun = { rpc: 'https://node.example', actor: 'acc://operator.acme', wor
 
 test('fromPrompt node run: app.run is asked for mode node with the node, actor, definition and L0, and is not auto-approved', async () => {
   const seen: Array<{ url: string; body: any }> = [];
-  const l4 = { proofLevel: 'L4', governanceLevel: 'G1', trustsInfrixNode: false, l0Verified: true, replayVerified: false };
+  const l4 = { verified: true, intact: true, proofLevel: 'L4', governanceLevel: 'G1', trustsInfrixNode: false, l0Verified: true, replayVerified: false };
   const client = makeRecordingClient({
     'app.run': { ok: true, action: 'app.run', assurance: l4, artifacts: [], nextActions: [], warnings: [], errors: [] },
   }, seen);

@@ -2,23 +2,23 @@
 
 **The JavaScript / TypeScript / AssemblyScript SDKs for [Infrix](https://github.com/opendlt) — the policy-governed, identity-native execution fabric on Accumulate.**
 
-> **▶ Try it live, no install:** run a governed flow and verify its proof in your
-> browser at **https://play.infrix.opendlt.org**. Public devnet API:
+> **▶ Try it live, no install:** run a governed flow and have its proof checked at **https://play.infrix.opendlt.org**. Public devnet API:
 > **https://devnet.infrix.opendlt.org** (point `@infrix/client` at it).
 
 ## What Infrix is, in one sentence
 
 Infrix turns every state change into a **governed intent** that runs through one
 canonical path — **intent → policy → approval → outcome → evidence → anchor** —
-and emits a portable cryptographic **proof you can re-verify yourself, without
-trusting the node that produced it.** Governance is enforced by construction
+and emits a portable cryptographic **proof that `infrix verify` re-verifies on
+your own machine.** Governance is enforced by construction
 (default-deny policy, explicit capabilities, explain traces), not bolted on.
 
-## Start here: prove it to yourself in 30 seconds
+<a id="start-here-prove-it-to-yourself-in-30-seconds"></a>
 
-No wallet, no funding, no account, no node. Install the verifier and check a
-**real** Infrix proof offline — the verdict is math you re-run, not the node's
-word:
+## Start here: look into a proof in 30 seconds
+
+No wallet, no funding, no account, no node. Install the package check and run it
+offline on a **real** Infrix proof package:
 
 ```sh
 mkdir infrix-taste && cd infrix-taste && npm init -y && npm install @infrix/verify
@@ -33,7 +33,7 @@ import { createRequire } from 'node:module';
 const proof = createRequire(import.meta.url)('@infrix/verify/portable-fixture.valid.json');
 
 const result = await verifyPortablePackage(proof);
-console.log(result.passed ? '✅ proof verified offline' : '❌ verification failed');
+console.log(result.passed ? 'the package is intact' : 'the package is broken');
 for (const c of result.checks) {
   console.log(`  ${c.passed ? '✓' : '✗'} ${c.name}${c.detail ? ' — ' + c.detail : ''}`);
 }
@@ -41,7 +41,7 @@ for (const c of result.checks) {
 
 ```sh
 node verify.mjs
-# ✅ proof verified offline
+# the package is intact
 #   ✓ version — v4
 #   ✓ export_hash — 27d4629d210dc010…
 #   ✓ bundle_data — embedded bundle id=ev-nexus-fixture-intent
@@ -50,10 +50,26 @@ node verify.mjs
 #   ✓ inclusion_proofs …
 ```
 
-`@infrix/verify` is the **same verifier the node and the `infrix` CLI use** — so a
-proof that passes here passes for anyone, anywhere, with no trusted server in the
-loop. That is the thing most chains can't show you: their explorer says *"valid
-because our node says so."* Infrix hands you the math and lets you check it.
+`@infrix/verify` recomputes the package's hashes and compares its parts. It does
+**not** check the approval signatures, the policy decisions or the anchor, so an
+intact package is not yet a verified proof: whoever changes a package can recompute
+its hashes. The full verifier decides the assurance level on your machine, against the
+pin of a network or an Accumulate endpoint. It is in the same package as WebAssembly,
+for Node and the browser:
+
+```js
+import { verifyProof } from '@infrix/verify/verifier';
+
+const report = await verifyProof(textOfTheProofFile, { l0Network: 'kermit' });
+console.log(report.verified, report.tier);
+```
+
+and it is the `infrix` CLI:
+
+```sh
+infrix verify proof.infrix.json                                              # signatures and policies, offline
+infrix verify proof.infrix.json --l0 https://kermit.accumulatenetwork.io/v3  # and the anchor
+```
 
 ## What you can run today (and what needs a node)
 
@@ -61,13 +77,14 @@ Be honest with yourself about the boundary before you start:
 
 | You want to… | Use | Needs an Infrix node? |
 |---|---|---|
-| Verify a proof offline (the demo above) | `@infrix/verify` | **No** — runs anywhere |
+| Check offline that a proof package is intact (the demo above) | `@infrix/verify` | **No** — runs anywhere |
+| Verify a proof: signatures, policies, anchor | `infrix verify` (the CLI) | **No** |
 | Render a proof receipt / badges in your UI | `@infrix/proof-receipt`, `@infrix/widgets` | No |
 | Submit a governed intent & read state | `@infrix/client` | **Yes** — point it at an Infrix node |
 | Author a WASM contract | `@infrix/sdk` (AssemblyScript) or the [`infrix-sdk`](https://github.com/opendlt/infrix-crates) crate (Rust) | to deploy, yes |
 
 > Running governed flows yourself needs an Infrix node. Infrix is **open-core**:
-> the SDKs, the offline verifier, and the [schema](https://github.com/opendlt/infrix-schema)
+> the SDKs, the [offline verifier](https://github.com/opendlt/infrix-verify), and the [schema](https://github.com/opendlt/infrix-schema)
 > are open; the governance runtime / node is the access-gated component. A **public
 > devnet endpoint is live at https://devnet.infrix.opendlt.org** — point
 > `@infrix/client` at it (or run your own node).
@@ -176,7 +193,7 @@ Then `infrix doctor`. Releases + verification details: [opendlt/infrix-cli](http
 | [`@infrix/client`](https://www.npmjs.com/package/@infrix/client) | `typescript/` | The core TypeScript client (intents, reads, the v4 governance API) |
 | [`@infrix/wallet`](https://www.npmjs.com/package/@infrix/wallet) | `typescript-wallet/` | Wallet / signing integration |
 | [`@infrix/sdk`](https://www.npmjs.com/package/@infrix/sdk) | `assemblyscript/` | The AssemblyScript contract SDK |
-| [`@infrix/verify`](https://www.npmjs.com/package/@infrix/verify) | `packages/verify` | The in-browser, no-node-trust portable-proof verifier |
+| [`@infrix/verify`](https://www.npmjs.com/package/@infrix/verify) | `packages/verify` | The check that a portable proof package is intact, in the browser or Node |
 | [`@infrix/proof-receipt`](https://www.npmjs.com/package/@infrix/proof-receipt) | `packages/proof-receipt` | Render / read the canonical proof receipt |
 | [`@infrix/metamask`](https://www.npmjs.com/package/@infrix/metamask) | `packages/metamask` | MetaMask typed-data signing helpers |
 | [`@infrix/widgets`](https://www.npmjs.com/package/@infrix/widgets) | `packages/widgets` | React widget kit (proof receipt, error resolution) |
@@ -187,7 +204,7 @@ Then `infrix doctor`. Releases + verification details: [opendlt/infrix-cli](http
 
 ```sh
 npm install @infrix/client
-# or just the verifier, for a no-node-trust proof check in the browser:
+# or just the package check, for the browser or Node:
 npm install @infrix/verify
 ```
 

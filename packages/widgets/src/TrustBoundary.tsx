@@ -4,7 +4,7 @@
 // and does not require: no node trust, whether L0 was confirmed, whether replay
 // is present. The badges are data-gated, so no green appears unless earned.
 
-import { verifyReceiptResult } from './verifier.js';
+import { l0Text, verifyReceiptResult } from './verifier.js';
 import type { VerifyResult } from './verifier.js';
 import { WidgetShell, BadgeList, useVerification } from './shared.js';
 import type { CommonProps } from './shared.js';
@@ -30,10 +30,10 @@ export function InfrixTrustBoundary(props: InfrixTrustBoundaryProps): JSX.Elemen
         <div>
           <p className="iw-honest">{r.honestLabel}</p>
           <dl className="iw-grid">
-            <dt>Node trust</dt>
-            <dd>{r.nodeTrusted ? 'TRUSTS the Infrix node' : 'no node trust required'}</dd>
+            <dt>Whom it rests on</dt>
+            <dd>{r.honestLabel}</dd>
             <dt>L0 anchor</dt>
-            <dd>{r.l0Verified ? `confirmed${r.network ? ' on ' + r.network : ''}` : r.l0Checked ? 'not confirmed' : 'not checked (needs an L0 endpoint or backend)'}</dd>
+            <dd>{l0Text(r)}</dd>
             <dt>Replay</dt>
             <dd>{r.replayPresent ? 'present' : 'not present'}</dd>
           </dl>

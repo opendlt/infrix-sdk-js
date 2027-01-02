@@ -1,15 +1,17 @@
 // @infrix/widgets — framework-neutral verification core (nextux-09).
 //
-// Every widget verifies through this module. It composes the SAME canonical
-// browser verifiers Nexus and the SDK use (vendored from pkg/nexus/web): the
-// offline portable-package verifier, the proof-receipt builder/validator, and
-// the proof-story structural verifier. It is honest by construction:
+// Every widget checks through this module. It composes the SAME browser modules
+// Nexus and the SDK use (vendored from pkg/nexus/web): the portable-package
+// check, the proof-receipt builder/validator, and the proof-story check.
 //
-//   - it never reports "verified" unless verification actually ran;
-//   - an offline verdict is never inflated to L4 (L4 needs an L0 confirmation);
-//   - it NEVER contacts a network by default — a live L0 check happens ONLY when
-//     the caller explicitly supplies an `l0` verification endpoint, and the
-//     label says plainly when live L0 was not checked.
+//   - the checks show that a package or a story is intact; they check no
+//     approval signature, no policy decision and no anchor, so a result is never
+//     "verified" and states no level (vendor/verdictText.js);
+//   - a receipt handed to a widget states its own verdict, which the widget
+//     names as the receipt's;
+//   - it NEVER contacts a network by default — an `l0` verification endpoint is
+//     asked ONLY when the caller supplies one, and its answer is named as the
+//     endpoint's.
 
 // @ts-ignore — vendored browser module (typed as any via allowJs).
 import { verifyPortablePackage } from './vendor/portableVerifier.js';
@@ -19,6 +21,8 @@ import { buildReceiptFromVerifier, validateReceipt, receiptBadges } from './vend
 import { verifyStoryStructure, verifyShareBundle } from './vendor/proofStory.js';
 // @ts-ignore
 import { setUxFixture, badgesFor } from './vendor/uxLabels.js';
+// @ts-ignore
+import { VERDICT, statedVerdict, endpointVerdict } from './vendor/verdictText.js';
 import uxFixture from './vendor/uxFixture.js';
 
 // Initialize the canonical UX label fixture ONCE so every widget renders the
@@ -37,6 +41,7 @@ function ensureLabels(): void {
 ensureLabels();
 
 export type VerifyKind = 'receipt' | 'bundle' | 'story';
+/** 'partial' is a package or story that is intact, or a receipt that is well formed. 'verified' takes the full verifier, which no widget runs. */
 export type VerifyStatus = 'verified' | 'partial' | 'failed' | 'unverified';
 
 export interface VerifyCheck {
@@ -47,26 +52,23 @@ export interface VerifyCheck {
 
 export interface VerifyResult {
   kind: VerifyKind;
-  /** ran is true only when verification actually executed. A widget must never
-   *  show a verified state when ran is false. */
+  /** ran is true only when the check actually executed. */
   ran: boolean;
-  /** localVerified is the offline structural verdict (no node trust). */
-  localVerified: boolean;
+  /** intact: the hashes match and the parts agree (of a receipt: its fields agree). It is not a verification. */
+  intact: boolean;
   status: VerifyStatus;
-  proofLevel: string;
-  governanceLevel: string;
-  label: string;
-  nodeTrusted: boolean; // always false
+  /** what a given receipt or story states of itself, '' for a package; nothing here earned it */
+  statedLevel: string;
   /** l0Checked is true only when a live L0 endpoint was supplied AND queried. */
   l0Checked: boolean;
-  l0Verified: boolean;
+  /** l0Reported is what that endpoint answered about the anchor. */
+  l0Reported: boolean;
   network: string;
   replayPresent: boolean;
   cinemaBound: boolean;
   checks: VerifyCheck[];
   warnings: string[];
-  /** honestLabel is the user-facing one-liner: "Locally verified. Live L0 not
-   *  checked." etc. It never says "Fully verified" unless L0 was confirmed. */
+  /** honestLabel is the user-facing sentence: what was checked, and what was not. */
   honestLabel: string;
   /** receipt is the canonical proof receipt (when a bundle/receipt was given). */
   receipt?: unknown;
@@ -84,14 +86,14 @@ export interface VerifyOptions {
   fetchImpl?: typeof fetch;
 }
 
-const PROOF_LEVELS = new Set(['L1', 'L2', 'L3', 'L4']);
-
-function honestLabelFor(r: { localVerified: boolean; ran: boolean; l0Checked: boolean; l0Verified: boolean; network: string }): string {
-  if (!r.ran) return 'Not verified.';
-  if (!r.localVerified) return 'Verification failed.';
-  if (r.l0Verified) return `Fully verified — L0 confirmed${r.network ? ' on ' + r.network : ''}.`;
-  if (r.l0Checked) return 'Locally verified. Live L0 not confirmed.';
-  return 'Locally verified. Live L0 not checked.';
+function honestLabelFor(r: VerifyResult): string {
+  if (!r.ran) return VERDICT.nothing;
+  if (!r.intact && r.kind === 'receipt') return r.checks.length ? VERDICT.badReceipt : VERDICT.failedReceipt;
+  if (!r.intact) return VERDICT.broken;
+  const parts: string[] = r.kind === 'receipt' ? [] : [VERDICT.intact];
+  if (r.statedLevel) parts.push(statedVerdict(r.statedLevel));
+  if (r.l0Checked) parts.push(endpointVerdict(r.l0Reported, r.network));
+  return parts.join(' ') || statedVerdict('');
 }
 
 // confirmL0 performs the OPT-IN live L0 confirmation against a caller-supplied
@@ -115,8 +117,8 @@ async function confirmL0(bundle: unknown, opts: VerifyOptions): Promise<{ l0Veri
   }
 }
 
-/** verifyBundle verifies a portable evidence package offline (and, only when an
- *  l0 endpoint is supplied, confirms the L0 anchor live). */
+/** verifyBundle checks offline that a portable evidence package is intact (and, only when an
+ *  l0 endpoint is supplied, asks it about the L0 anchor). */
 export async function verifyBundle(bundle: unknown, opts: VerifyOptions = {}): Promise<VerifyResult> {
   if (!bundle || typeof bundle !== 'object') {
     return failed('bundle', 'bundle must be a parsed portable evidence package object');
@@ -126,36 +128,27 @@ export async function verifyBundle(bundle: unknown, opts: VerifyOptions = {}): P
     name: c.name, passed: !!c.passed, detail: c.detail || c.error,
   }));
 
+  const receipt = buildReceiptFromVerifier(result, { verifier: '@infrix/widgets (package check)', command: 'infrix verify <bundle>.infrix.json' });
+  const intact = receipt.status === 'partial';
+
   let l0Checked = false;
-  let l0Verified = false;
+  let l0Reported = false;
   let network = opts.network || '';
-  if (opts.l0 && result.passed) {
+  if (opts.l0 && intact) {
     l0Checked = true;
     const c = await confirmL0(bundle, opts);
-    l0Verified = c.l0Verified;
+    l0Reported = c.l0Verified;
     network = c.network;
   }
 
-  const receipt = buildReceiptFromVerifier(result, {
-    verifier: '@infrix/widgets (offline)',
-    command: opts.l0 ? `infrix verify <bundle>.infrix.json --l0 ${opts.l0}` : 'infrix verify <bundle>.infrix.json',
-    network: l0Verified ? network : '',
-    l0Verified,
-    proofLevel: result.passed ? (l0Verified ? 'L4' : 'L3') : 'L0',
-  });
-
-  const localVerified = !!result.passed;
   const r: VerifyResult = {
     kind: 'bundle',
     ran: true,
-    localVerified,
-    status: localVerified ? 'verified' : 'failed',
-    proofLevel: receipt.assurance.proofLevel,
-    governanceLevel: receipt.assurance.governanceLevel || '',
-    label: receipt.assurance.label,
-    nodeTrusted: false,
+    intact,
+    status: receipt.status,
+    statedLevel: '',
     l0Checked,
-    l0Verified,
+    l0Reported,
     network,
     replayPresent: checks.some((c) => c.name.includes('replay')),
     cinemaBound: false,
@@ -168,9 +161,9 @@ export async function verifyBundle(bundle: unknown, opts: VerifyOptions = {}): P
   return r;
 }
 
-/** verifyStory verifies a proof story (a self-contained share bundle, or a
- *  { story, files } pair). It checks the manifest, Cinema binding, replay
- *  presence, and assurance honesty — offline, trusting no node. */
+/** verifyStory checks a proof story (a self-contained share bundle, or a
+ *  { story, files } pair): the manifest, Cinema binding, replay presence, and
+ *  that the level it states is no more than its files back — offline. */
 export async function verifyStory(input: unknown, opts: VerifyOptions = {}): Promise<VerifyResult> {
   const obj = input as { story?: unknown; files?: Record<string, unknown>; version?: number; manifest?: unknown[]; assurance?: any; artifacts?: Record<string, string> };
   let storyObj: any;
@@ -190,35 +183,28 @@ export async function verifyStory(input: unknown, opts: VerifyOptions = {}): Pro
 
   const checks: VerifyCheck[] = (result.checks || []).map((c) => ({ name: c.name, passed: !!c.ok, detail: c.detail }));
   const a = (storyObj && storyObj.assurance) || {};
-  const localVerified = !!result.ok && !!a.verified;
+  const intact = !!result.ok && checks.length > 0;
   const cinemaBound = checks.some((c) => c.name === 'cinema-binding' && c.passed);
   const replayPresent = !!a.replayVerified || !!(storyObj.artifacts && storyObj.artifacts.cinemaReplay);
 
-  let proofLevel = String(a.proofLevel || (localVerified ? 'L3' : 'L0')).toUpperCase();
-  // Offline never inflates to L4.
   let l0Checked = false;
-  let l0Verified = false;
+  let l0Reported = false;
   let network = opts.network || a.network || '';
-  if (opts.l0 && localVerified) {
+  if (opts.l0 && intact) {
     l0Checked = true;
     const c = await confirmL0(input, opts);
-    l0Verified = c.l0Verified;
+    l0Reported = c.l0Verified;
     network = c.network;
   }
-  if (proofLevel === 'L4' && !l0Verified) proofLevel = 'L3';
 
-  const governanceLevel = String(a.governanceLevel || '');
   const r: VerifyResult = {
     kind: 'story',
     ran: true,
-    localVerified,
-    status: result.ok ? (localVerified ? 'verified' : 'partial') : 'failed',
-    proofLevel: PROOF_LEVELS.has(proofLevel) ? proofLevel : (localVerified ? 'L3' : 'L0'),
-    governanceLevel,
-    label: governanceLevel ? `${proofLevel}/${governanceLevel}` : proofLevel,
-    nodeTrusted: false,
+    intact,
+    status: intact ? 'partial' : 'failed',
+    statedLevel: [a.proofLevel, a.governanceLevel].filter(Boolean).join('/'),
     l0Checked,
-    l0Verified,
+    l0Reported,
     network,
     replayPresent,
     cinemaBound,
@@ -231,30 +217,25 @@ export async function verifyStory(input: unknown, opts: VerifyOptions = {}): Pro
   return r;
 }
 
-/** verifyReceipt validates a canonical proof receipt fail-closed. */
+/** verifyReceiptResult validates that a receipt's own fields agree, fail-closed. What the receipt states was not checked here. */
 export function verifyReceiptResult(receipt: unknown): VerifyResult {
   const errs: string[] = validateReceipt(receipt);
   const rec = receipt as any;
   const a = (rec && rec.assurance) || {};
-  const valid = errs.length === 0;
-  const localVerified = valid && rec.status === 'verified';
-  const l0Verified = !!a.l0Verified;
+  const intact = errs.length === 0 && rec.status !== 'failed';
   const r: VerifyResult = {
     kind: 'receipt',
     ran: true,
-    localVerified,
-    status: valid ? (rec.status as VerifyStatus) : 'failed',
-    proofLevel: String(a.proofLevel || ''),
-    governanceLevel: String(a.governanceLevel || ''),
-    label: String(a.label || ''),
-    nodeTrusted: !!a.nodeTrusted,
-    l0Checked: l0Verified,
-    l0Verified,
+    intact,
+    status: intact ? 'partial' : 'failed',
+    statedLevel: String(a.label || a.proofLevel || ''),
+    l0Checked: false,
+    l0Reported: false,
     network: (rec && rec.verification && rec.verification.network) || '',
     replayPresent: !!a.replayVerified,
     cinemaBound: false,
     checks: errs.map((e) => ({ name: 'validate', passed: false, detail: e })),
-    warnings: valid ? (rec.warnings || []) : errs,
+    warnings: errs.length === 0 ? (rec.warnings || []) : errs,
     honestLabel: '',
     receipt,
   };
@@ -264,12 +245,21 @@ export function verifyReceiptResult(receipt: unknown): VerifyResult {
 
 function failed(kind: VerifyKind, detail: string): VerifyResult {
   return {
-    kind, ran: false, localVerified: false, status: 'failed',
-    proofLevel: '', governanceLevel: '', label: '', nodeTrusted: false,
-    l0Checked: false, l0Verified: false, network: '', replayPresent: false, cinemaBound: false,
+    kind, ran: false, intact: false, status: 'failed', statedLevel: '',
+    l0Checked: false, l0Reported: false, network: '', replayPresent: false, cinemaBound: false,
     checks: [{ name: 'input', passed: false, detail }],
-    warnings: [detail], honestLabel: 'Not verified.', receipt: undefined,
+    warnings: [detail], honestLabel: VERDICT.nothing, receipt: undefined,
   };
+}
+
+/** statusWord is the headline of a status. */
+export function statusWord(status: string): string {
+  return status === 'verified' ? 'Verified' : status === 'partial' ? 'Partly checked' : 'Check failed';
+}
+
+/** l0Text says what is known of the L0 anchor, and from whom. */
+export function l0Text(r: VerifyResult): string {
+  return r.l0Checked ? endpointVerdict(r.l0Reported, r.network) : 'not checked here';
 }
 
 /** badges returns the canonical assurance badges for a verify result (the SAME
@@ -278,8 +268,8 @@ function failed(kind: VerifyKind, detail: string): VerifyResult {
 export function badges(r: VerifyResult): { name: string; text: string; on: boolean }[] {
   if (r.receipt) return receiptBadges(r.receipt).badges;
   return [
-    { name: 'node trust', text: 'no node trust required', on: !r.nodeTrusted },
-    { name: 'L0', text: r.l0Verified ? `confirmed${r.network ? ' on ' + r.network : ''}` : (r.l0Checked ? 'not confirmed' : 'not checked (offline)'), on: r.l0Verified },
+    { name: 'node trust', text: VERDICT.notShown, on: false },
+    { name: 'L0', text: l0Text(r), on: false },
     { name: 'replay', text: r.replayPresent ? 'present' : 'not present', on: r.replayPresent },
     { name: 'cinema', text: r.cinemaBound ? 'bound to proof' : 'n/a', on: r.cinemaBound },
   ];
@@ -311,17 +301,16 @@ export interface AssuranceState {
 }
 
 /** assuranceState maps a VerifyResult to the data-gated badge state. Every
- *  positive is gated on the local verification actually passing, so a
- *  failed/unverified result (or an operator-attested-only state) can never light
- *  a green badge. "verified" (fully verified) requires an L0 confirmation. */
+ *  positive is gated on a verification, which the checks of this package are
+ *  not, so no result of theirs lights a green badge. */
 export function assuranceState(r: VerifyResult): AssuranceState {
-  const ok = r.localVerified;
+  const ok = r.status === 'verified';
   return {
-    verified: ok && r.l0Verified,
+    verified: ok && r.l0Reported,
     cryptographicallyVerified: ok,
-    l0Verified: ok && r.l0Verified,
+    l0Verified: ok && r.l0Reported,
     replayVerified: ok && r.replayPresent,
-    nodeTrusted: r.nodeTrusted,
+    nodeTrusted: !ok, // no badge may say that no node is trusted
     operatorAttested: false,
     witnessQuorumMet: false,
     distinctOperatorsMet: false,

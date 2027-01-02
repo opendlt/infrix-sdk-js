@@ -34,8 +34,9 @@ test('withProofs.export emits a proof and exposes verifyLocal', async () => {
   const c = withProofs(fakeClient(replayablePkg));
   const proof = await c.proofs.export({ intentId: 'intent-1', profile: 'public_production' });
   assert.ok(proof.replayCapsule, 'exported proof should carry a replay capsule');
-  const verdict = c.proofs.verifyLocal(proof, { require: 'L3/G2', replay: true });
-  assert.ok(verdict.verified, `verifyLocal should pass: ${verdict.reasons.join(', ')}`);
+  const check = c.proofs.verifyLocal(proof, { replay: true });
+  assert.ok(check.wellFormed, `verifyLocal should read it: ${check.reasons.join(', ')}`);
+  assert.equal(c.proofs.verifyLocal(proof, { require: 'L3/G2' }).wellFormed, false);
 });
 
 test('withProofs.export refuses public_production export without a replay capsule', async () => {
@@ -112,7 +113,7 @@ test('withProofs exposes verifyOffline (unambiguous) alongside verifyLocal', asy
   const c = withProofs(fakeClient(replayablePkg));
   const proof = await c.proofs.export({ intentId: 'int-1' });
   const off = c.proofs.verifyOffline(proof);
-  assert.equal(typeof off.verified, 'boolean');
+  assert.equal(off.mode, 'structural');
   assert.equal(typeof c.proofs.verifyWithCLI, 'function');
   assert.equal(typeof c.proofs.verifyLiveL0, 'function');
 });

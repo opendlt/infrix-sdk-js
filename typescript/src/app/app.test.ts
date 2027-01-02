@@ -12,7 +12,7 @@ import {
 
 test('assuranceIsFromVerifier requires verifier provenance and an untrusted node', () => {
   const honest: Assurance = {
-    proofLevel: 'L3', governanceLevel: 'G2', verified: true, l0Verified: false,
+    proofLevel: 'L4', governanceLevel: 'G2', verified: true, intact: true, l0Verified: false,
     replayVerified: true, fullyVerified: false, nodeTrusted: false, source: 'verifykit',
   };
   assert.ok(assuranceIsFromVerifier(honest));
@@ -21,14 +21,17 @@ test('assuranceIsFromVerifier requires verifier provenance and an untrusted node
   assert.ok(!assuranceIsFromVerifier(undefined));
 });
 
-test('localRunIsHonest forbids a local run from claiming L0 or L4', () => {
+test('localRunIsHonest forbids a local run from claiming L0 or L4 without naming its own network and pin', () => {
   const local: RunRecord = {
     id: 'run-1', network: 'local', storyPath: 'runs/run-1/story.infrixstory.json',
     proofLevel: 'L3', governanceLevel: 'G2', verified: true, l0Verified: false, ranAtUnix: 0,
   };
   assert.ok(localRunIsHonest(local));
   assert.ok(!localRunIsHonest({ ...local, l0Verified: true }), 'a local run claiming L0 is dishonest');
-  assert.ok(!localRunIsHonest({ ...local, proofLevel: 'L4' }), 'a local run claiming L4 is dishonest');
+  assert.ok(!localRunIsHonest({ ...local, proofLevel: 'L4' }), 'L4 without naming a network is dishonest');
+  const embedded = { ...local, proofLevel: 'L4', l0Verified: true, route: 'local-embedded', l0Pin: 'runs/run-1/pin.local-embedded.json' };
+  assert.ok(localRunIsHonest(embedded), 'what every local run of the app is');
+  assert.ok(!localRunIsHonest({ ...embedded, l0Pin: undefined }), 'L4 without the pin to check it by is dishonest');
   // A kermit run is not constrained by this local rule.
   assert.ok(localRunIsHonest({ ...local, network: 'kermit', proofLevel: 'L4', l0Verified: true }));
 });

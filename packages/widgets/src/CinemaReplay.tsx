@@ -77,12 +77,12 @@ export function InfrixCinemaReplay(props: InfrixCinemaReplayProps): JSX.Element 
       <h3 className="iw-title">Cinema replay</h3>
       {state.phase === 'verifying' && (
         <p className="iw-hint">
-          <Spinner /> Verifying the story…
+          <Spinner /> Checking the story…
         </p>
       )}
       {state.phase === 'error' && (
         <p className="iw-status" data-status="failed" role="alert">
-          Could not verify the story.
+          Could not check the story.
         </p>
       )}
       {state.phase === 'done' && state.result && <StatusLine result={state.result} />}

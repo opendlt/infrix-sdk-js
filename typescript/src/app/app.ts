@@ -3,7 +3,8 @@
  * assurance, and resume types a verifiable-app produces, plus honest guards.
  * Shapes mirror pkg/app. The app defines no proof of its own: an Assurance is
  * always sourced from the verifier (source === 'verifykit'), the node is never
- * trusted, local proof never reaches L4, and nothing targets mainnet.
+ * trusted, a local proof is one of its own network and never of Accumulate's, and
+ * nothing targets mainnet.
  */
 
 /** Assurance mirrors pkg/app.Assurance — copied straight from a verifier verdict. */
@@ -11,6 +12,8 @@ export interface Assurance {
   proofLevel: string;
   governanceLevel: string;
   verified: boolean;
+  /** No check failed. Intact and not verified means that nothing outside the package was checked. */
+  intact: boolean;
   l0Verified: boolean;
   replayVerified: boolean;
   fullyVerified: boolean;
@@ -33,6 +36,12 @@ export interface RunRecord {
   l0Verified: boolean;
   deferred?: string[];
   ranAtUnix: number;
+  /** The governed intent that a node run submitted. */
+  intentId?: string;
+  /** 'local-embedded' for a local run, which is verified under the pin of the network it made for itself. */
+  route?: string;
+  /** The workspace-relative path of that pin. */
+  l0Pin?: string;
 }
 
 /** Workspace mirrors pkg/app.Workspace — a named verifiable-app. */
@@ -122,10 +131,12 @@ export function assuranceIsFromVerifier(a: Assurance | undefined): boolean {
 }
 
 /** localRunIsHonest reports whether a local run keeps its honest ceiling: it
- *  never claims L0 confirmation and never reaches L4. */
+ *  claims an L0 confirmation or L4 only on the route that says whose network
+ *  that was (its own), with the pin to check it by. */
 export function localRunIsHonest(rec: RunRecord): boolean {
   if (rec.network !== 'local') return true;
-  return !rec.l0Verified && rec.proofLevel.toUpperCase() !== 'L4';
+  if (!rec.l0Verified && rec.proofLevel.toUpperCase() !== 'L4') return true;
+  return rec.route === 'local-embedded' && !!rec.l0Pin;
 }
 
 /** resumeIsHonest reports whether a resume context preserves the invariants an

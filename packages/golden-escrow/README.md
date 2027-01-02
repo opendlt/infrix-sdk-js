@@ -27,7 +27,7 @@ const result = await escrow.createAndProve({
 });
 
 console.log(result.escrowId);                  // the real escrow id
-console.log(result.proofReceipt.status);        // "verified"
+console.log(result.proofReceipt.status);        // "partial": the package is intact
 console.log(result.verifyCommand);              // "infrix verify <bundle>.infrix.json"
 ```
 
@@ -40,16 +40,16 @@ console.log(result.verifyCommand);              // "infrix verify <bundle>.infri
   escrowId: string;          // real, from the governed result — never fabricated
   governedResult: EscrowHandle;
   proof: object;             // the portable evidence package
-  proofReceipt: ProofReceipt;// verified offline via @infrix/proof-receipt
+  proofReceipt: ProofReceipt;// the package check of @infrix/proof-receipt
   verifyCommand: string;     // the exact command to verify it yourself
 }
 ```
 
 ## Proof & assurance
 
-The receipt is produced by verifying the exported proof **offline** (no node
-trust). It caps at **L3** by construction; it is never inflated to L4. To reach
-L4, confirm the L0 anchor with the printed `verifyCommand` (add `--l0 <network>`),
+The receipt says **offline** that the exported package is intact: its hashes
+match and its parts agree. It gives no assurance level. Run the printed
+`verifyCommand` to verify the proof (add `--l0 <network>` to check its anchor),
 or pass `{ l0: 'kermit' }` to `createEscrowApp` to have the command pre-filled.
 
 ## Error handling
@@ -57,10 +57,10 @@ or pass `{ l0: 'kermit' }` to `createEscrowApp` to have the command pre-filled.
 `createAndProve` throws `TypeError` for missing/invalid inputs (buyer, seller,
 amount) and fails closed if the pipeline returns no `intentId` — it will never
 hand back a half-proof. The proof receipt itself reports `status: "failed"`
-(rather than throwing) when a bundle does not verify.
+(rather than throwing) when a bundle is not intact.
 
 ## Live vs offline
 
-- **Offline** (default): the proof is checked cryptographically in your runtime.
+- **Offline** (default): the package is checked in your runtime.
 - **Live (L4)**: run the returned `verifyCommand` with `--l0` to confirm the
   anchor against Accumulate L0.

@@ -10,8 +10,9 @@
 import type { InfrixClient } from './index';
 import { evidenceIdForIntent } from './evidenceId';
 import type { OutcomeRecord, OutcomeFinality, ApprovalRef } from './types/governance';
-import type { PortableProof, ProofVerifyResult } from './proofs/verifyLocal';
+import type { PortableProof, LocalProofCheck, ProofVerifyResult } from './proofs/verifyLocal';
 import { verifyLocalProof, hasReplayCapsule } from './proofs/verifyLocal';
+import { runInfrixVerify, type VerifierOptions } from './proofs/verifyCli';
 
 declare function setTimeout(cb: (...args: unknown[]) => void, ms: number): unknown;
 
@@ -28,11 +29,11 @@ export interface ApprovalSummary {
 /** Assurance summary derived from the outcome (+ exported proof when present). */
 export interface AssuranceSummary {
   finality?: OutcomeFinality;
-  /** Proof level (L0-L4) when a proof has been exported + locally checked. */
+  /** Proof level (L0-L4) that a verifier found. Never what a node or the structural check says. */
   proofLevel?: string;
-  /** Governance level (e.g. G2) when known from a locally-checked proof. */
+  /** Governance level (e.g. G2) that a verifier found. */
   governanceLevel?: string;
-  /** Combined tier (e.g. "L4/G2") when known. */
+  /** Combined tier (e.g. "L4/G2") that a verifier found. */
   tier?: string;
   /** True iff a deterministic replay capsule is present in the proof. */
   hasReplayCapsule?: boolean;
@@ -64,8 +65,12 @@ export interface GovernedResult<T = unknown> {
   proofAvailable?: boolean;
   /** Reason a proof is unavailable (when proofAvailable is false). */
   proofUnavailableReason?: string;
-  /** Local (offline) verification result, when a proof was exported + checked. */
+  /** What the structural check read in the proof, when verifyProofLocal was set. It verifies nothing. */
+  proofCheck?: LocalProofCheck;
+  /** What the verifier found, when verifyProofCLI was set and it could run. */
   proofVerification?: ProofVerifyResult;
+  /** Why verifyProofCLI was set and the proof is not verified. */
+  proofUnverifiedReason?: string;
   assurance?: AssuranceSummary;
   /** True when the goal legitimately has no plan stage (server-reported). */
   planSkipped?: boolean;
@@ -85,8 +90,10 @@ export interface ResultCompletenessOptions {
   exportProof?: boolean;
   /** Profile gate for proof export (e.g. public_production needs a replay capsule). */
   profile?: string;
-  /** Verify the exported proof locally (offline) during hydration. */
+  /** Read the exported proof without a verifier during hydration (proofCheck). */
   verifyProofLocal?: boolean;
+  /** Verify the exported proof with the `infrix` CLI during hydration (proofVerification, and the levels of assurance). Node only. */
+  verifyProofCLI?: VerifierOptions;
   // ---- completeness assertions (throwOnIncomplete to enforce) ----
   requirePlan?: boolean;
   requireOutcome?: boolean;
@@ -307,24 +314,37 @@ async function attachProof<T>(
     }
     result.proof = pkg;
     result.proofAvailable = true;
-    if (opts.verifyProofLocal) {
-      const v = verifyLocalProof(pkg, {});
-      result.proofVerification = v;
-      result.assurance = {
-        ...(result.assurance ?? {}),
-        proofLevel: v.proofLevel,
-        governanceLevel: v.governanceLevel,
-        tier: v.tier,
-        hasReplayCapsule: hasReplayCapsule(pkg),
-      };
-    } else {
-      result.assurance = { ...(result.assurance ?? {}), hasReplayCapsule: hasReplayCapsule(pkg) };
-    }
+    result.assurance = { ...(result.assurance ?? {}), hasReplayCapsule: hasReplayCapsule(pkg) };
+    if (opts.verifyProofLocal) result.proofCheck = verifyLocalProof(pkg);
+    if (opts.verifyProofCLI) verifyAttached(result, pkg, opts.verifyProofCLI);
   } catch (e) {
     result.proofAvailable = false;
     result.proofUnavailableReason = e instanceof Error ? e.message : String(e);
     if (opts.requireProof) throw e;
   }
+}
+
+/** Run the verifier over the exported proof. That it cannot run says nothing of the proof, which stays available. */
+function verifyAttached<T>(result: GovernedResult<T>, pkg: PortableProof, opts: VerifierOptions): void {
+  let run;
+  try {
+    run = runInfrixVerify(pkg, opts);
+  } catch (e) {
+    result.proofUnverifiedReason = e instanceof Error ? e.message : String(e);
+    return;
+  }
+  if (!run.report) {
+    result.proofUnverifiedReason = `the verifier gave no report: ${run.output.trim()}`;
+    return;
+  }
+  result.proofVerification = run.report;
+  if (!run.verified) { // a proof that is not verified has no level
+    const why = run.report.reasons.length ? run.report.reasons : run.report.intact && !run.report.verified ? run.report.notChecked : [`the verifier exited with ${run.exitCode}`];
+    result.proofUnverifiedReason = `${run.report.intact ? 'intact, not verified' : 'not verified'}: ${why.join('; ')}`;
+    return;
+  }
+  const { proofLevel, governanceLevel, tier } = run.report;
+  result.assurance = { ...(result.assurance ?? {}), proofLevel, governanceLevel, tier };
 }
 
 /** Enforce the completeness assertions; throws when throwOnIncomplete is set. */

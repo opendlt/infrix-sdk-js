@@ -14,7 +14,8 @@ export function assuranceOf(resp: AgentResponse): Assurance | null {
 
 /**
  * trustsNode reports whether a response's assurance relied on trusting the
- * Infrix node (false means independently verified).
+ * Infrix node. False does not say that anything was verified: that is
+ * `assurance.verified`.
  */
 export function trustsNode(resp: AgentResponse): boolean {
   return resp.assurance?.trustsInfrixNode === true;

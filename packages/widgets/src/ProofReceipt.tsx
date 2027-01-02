@@ -1,12 +1,12 @@
 // @infrix/widgets — InfrixProofReceipt.
 
-import { verifyBundle, verifyReceiptResult } from './verifier.js';
+import { l0Text, verifyBundle, verifyReceiptResult } from './verifier.js';
 import type { VerifyResult } from './verifier.js';
 import { WidgetShell, StatusLine, BadgeList, Spinner, useVerification } from './shared.js';
 import type { CommonProps } from './shared.js';
 
 export interface InfrixProofReceiptProps extends CommonProps {
-  /** A portable evidence package to verify offline and render. */
+  /** A portable evidence package to check offline and render. */
   bundle?: unknown;
   /** A pre-built canonical proof receipt to validate + render. */
   receipt?: unknown;
@@ -29,12 +29,12 @@ export function InfrixProofReceipt(props: InfrixProofReceiptProps): JSX.Element 
       <h3 className="iw-title">Proof receipt</h3>
       {state.phase === 'verifying' && (
         <p className="iw-hint">
-          <Spinner /> Verifying…
+          <Spinner /> Checking…
         </p>
       )}
       {state.phase === 'error' && (
         <p className="iw-status" data-status="failed" role="alert">
-          Could not verify this proof.
+          Could not check this proof.
         </p>
       )}
       {state.phase === 'done' && state.result && <ReceiptBody result={state.result} />}
@@ -48,12 +48,10 @@ function ReceiptBody(props: { result: VerifyResult }): JSX.Element {
     <div>
       <StatusLine result={r} />
       <dl className="iw-grid">
-        <dt>Assurance</dt>
-        <dd>{r.label || '—'}</dd>
-        <dt>Trusts node</dt>
-        <dd>{r.nodeTrusted ? 'yes' : 'no'}</dd>
+        <dt>States</dt>
+        <dd>{r.statedLevel || '—'}</dd>
         <dt>L0 anchor</dt>
-        <dd>{r.l0Verified ? `confirmed${r.network ? ' on ' + r.network : ''}` : r.l0Checked ? 'not confirmed' : 'not checked (offline)'}</dd>
+        <dd>{l0Text(r)}</dd>
       </dl>
       <BadgeList result={r} />
       {r.warnings.length > 0 && (

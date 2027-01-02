@@ -214,7 +214,8 @@ export interface IntentGoal {
 /** Asset and quantity. */
 export interface AssetAmount {
   asset: string;
-  amount: number;
+  /** Past 2^53 - 1 a bigint (requestJson.ts). */
+  amount: number | bigint;
   amountDecimal?: string;
   isMinimum?: boolean;
   isMaximum?: boolean;
@@ -1502,7 +1503,8 @@ export interface SettlementListFilter {
 }
 
 export interface SettlementCreateOptions {
-  legs: SettlementLeg[];
+  /** An amount past 2^53 - 1 is a bigint (requestJson.ts). */
+  legs: (Omit<SettlementLeg, 'amount'> & { amount: number | bigint })[];
   preconditions?: SettlementPrecondition[];
   trustProfileRefs?: string[];
   deadline?: string;
@@ -1620,7 +1622,7 @@ export interface EscrowCreateOptions {
   depositor: string;
   beneficiary: string;
   asset: string;
-  amount: number;
+  amount: number | bigint;
   releaseConditions: EscrowCondition[];
   disputeWindow?: number;
   arbiter?: string;

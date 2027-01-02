@@ -19,7 +19,9 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const srcDir = path.join(here, '..', 'src');
 // Must match scripts/vendor.mjs's candidates.
 const repoRoot = path.join(here, '..', '..', '..', '..');
+// INFRIX_NEXUS_WEB_DIR names another checkout's web directory (a worktree of a branch under review).
 const webCandidates = [
+  ...(process.env.INFRIX_NEXUS_WEB_DIR ? [path.resolve(process.env.INFRIX_NEXUS_WEB_DIR)] : []),
   path.join(repoRoot, 'pkg', 'nexus', 'web'),
   path.join(repoRoot, 'infrix-nexus-web', 'web'),
 ];
@@ -32,6 +34,7 @@ const FILES = [
   'lib/proofReceipt.js',
   'lib/proofStory.js',
   'lib/uxLabels.js',
+  'lib/verdictText.js',
   'components/proofReceiptView.js',
 ];
 const HEADER = '// VENDORED from pkg/nexus/web by @infrix/verify scripts/vendor.mjs. Do not edit.\n';
@@ -50,5 +53,11 @@ test('vendored verifier closure matches the Nexus source of truth', { skip: webR
     const committed = readFileSync(path.join(srcDir, name), 'utf8');
     const source = readFileSync(path.join(webRoot, 'testdata', name), 'utf8');
     assert.equal(committed, source, `src/${name} drifted from ${webRoot}/testdata/${name} — run \`npm run vendor\``);
+  }
+  // The verifier is the file that Nexus embeds, byte for byte, and so are the packages it is tested on.
+  const copies = { 'verifier.js': 'verifier', 'verifier.d.ts': 'verifier', 'manifest.js': 'verifier', 'wasm_exec.js': 'verifier', 'infrix-verify.wasm': 'verifier', 'run-fixture.proof.json': 'testdata', 'run-fixture.pin.json': 'testdata' };
+  for (const [name, dir] of Object.entries(copies)) {
+    const held = dir === 'verifier' ? path.join(srcDir, 'verifier', name) : path.join(here, 'fixtures', name.replace('run-fixture.', 'run-'));
+    assert.ok(readFileSync(held).equals(readFileSync(path.join(webRoot, dir, name))), `${held} drifted from ${webRoot}/${dir}/${name} — run \`npm run vendor\``);
   }
 });

@@ -126,7 +126,7 @@ export function withGovernanceSugar(client: InfrixClient) {
     async singleLegSettlement(
       from: string,
       to: string,
-      amount: number,
+      amount: number | bigint,
       opts?: { asset?: string; trustProfile?: string } & GovernedOptions,
     ): Promise<GovernedResult<SettlementInstruction>> {
       const result = await client.settlements.create({
@@ -213,7 +213,7 @@ export function withGovernanceSugar(client: InfrixClient) {
     async createSettlement(
       from: string,
       to: string,
-      amount: number,
+      amount: number | bigint,
       opts?: { asset?: string; trustProfile?: string } & GovernedOptions,
     ): Promise<GovernedResult<SettlementInstruction>> {
       const result = await client.settlements.create({
@@ -229,7 +229,7 @@ export function withGovernanceSugar(client: InfrixClient) {
     async createEscrow(
       depositor: string,
       beneficiary: string,
-      amount: number,
+      amount: number | bigint,
       conditions: Array<{ type: string; params: Record<string, unknown> }>,
       opts?: { asset?: string; disputeWindow?: number; arbiter?: string } & GovernedOptions,
     ): Promise<GovernedResult<Escrow>> {

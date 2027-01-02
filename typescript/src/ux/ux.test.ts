@@ -62,7 +62,7 @@ test('the generated fixture carries provenance metadata the SDK ignores', () => 
 });
 
 const liveL0: AssuranceState = {
-  verified: true, cryptographicallyVerified: true, l0Verified: true, replayVerified: true,
+  verified: true, intact: true, cryptographicallyVerified: true, l0Verified: true, replayVerified: true,
   nodeTrusted: false, witnessQuorumMet: true, distinctOperatorsMet: true,
 };
 const offline: AssuranceState = { verified: true, cryptographicallyVerified: true, l0Verified: false, nodeTrusted: false };
@@ -110,6 +110,12 @@ test('no green badge on a failed or operator-attested-only state', () => {
     const greens = reg.badgesFor(state).filter((b) => b.colorRole === 'positive');
     assert.equal(greens.length, 0, `green badge surfaced for ${JSON.stringify(state)}`);
   }
+});
+
+test('an intact package that is not verified gets its own badge and no other', () => {
+  const ids = reg.badgesFor({ verified: false, intact: true, cryptographicallyVerified: true, replayVerified: true, l0Verified: false, nodeTrusted: false }).map((b) => b.id);
+  assert.deepEqual(ids.filter((id) => id !== 'assurance.local'), ['assurance.intact']);
+  assert.ok(!reg.badgesFor(liveL0).some((b) => b.id === 'assurance.intact'), 'a verified package is called only intact');
 });
 
 test('every error card has plain meaning, a fix, and a docs link', () => {

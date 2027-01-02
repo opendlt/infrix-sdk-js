@@ -5,6 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { InfrixClient } from './index';
+import { InfrixAgentClient } from './agent/client';
 import type { IntentGoal, IntentSubmitOptions } from './types/governance';
 import { MAX_REQUESTER_METADATA_BYTES, requesterMetadataSize } from './sub-clients/requesterMetadata';
 
@@ -107,4 +108,36 @@ test('requester metadata is bounded exactly as the node bounds it', async () => 
   const c = new InfrixClient('http://node.test', { actor: 'acc://alice.acme', purpose: 'operational', workflowInstance: 'wf-28aa' });
   await assert.rejects(c.intents.submit({ type: 'SWAP' }, { metadata: sep }), /metadata encodes to 4099 bytes, over the 4096-byte bound/);
   await assert.rejects(c.intents.submit({ type: 'SWAP' }, { metadata: { ['k'.repeat(129)]: 1 } }), /a metadata key is 129 bytes, over the 128-byte bound/);
+});
+
+test('an amount past 2^53 - 1 is sent to its last digit, and is refused as a JavaScript number', async () => {
+  const realFetch = (globalThis as { fetch?: FetchLike }).fetch;
+  const bodies: string[] = [];
+  (globalThis as { fetch?: FetchLike }).fetch = async (_url: unknown, init: unknown) => {
+    bodies.push((init as { body: string }).body);
+    return { ok: true, status: 200, json: async () => ({ result: { intentId: 'i-1', status: 'previewed' }, data: {} }) };
+  };
+  try {
+    const c = new InfrixClient('http://node.test', { actor: 'acc://alice.acme', purpose: 'operational', workflowInstance: 'wf-28aa' });
+    const submit = (amount: number | bigint) => c.intents.submit({ type: 'SWAP', sourceAssets: [{ asset: 'acc://acme/ACME', amount }] });
+    await submit(2n ** 53n + 1n);
+    await assert.rejects(() => submit(2 ** 53), /is past 2\^53 - 1.*state it as a bigint/);
+    assert.equal(bodies.length, 1, 'a refused amount was sent');
+    assert.ok(bodies[0].includes('"amount":9007199254740993'), bodies[0]);
+    // the same over REST, and through the agent client
+    const amount = 2n ** 53n + 1n;
+    await c.billing.preview({ facts: { amount } as never });
+    const agent = new InfrixAgentClient({
+      endpoint: 'http://agent.test',
+      fetchImpl: async (_url, init) => {
+        bodies.push(init?.body ?? '');
+        return { ok: true, status: 200, json: async () => ({}), text: async () => '{}' };
+      },
+    });
+    await agent.run('settle', { amount });
+    assert.equal(bodies.length, 3);
+    for (const body of bodies) assert.ok(body.includes('"amount":9007199254740993'), body);
+  } finally {
+    (globalThis as { fetch?: FetchLike }).fetch = realFetch;
+  }
 });
