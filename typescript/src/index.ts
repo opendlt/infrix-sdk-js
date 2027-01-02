@@ -126,6 +126,11 @@ export type {
   CliVerifyResult,
   HostedDevnet,
 } from './flows';
+// The golden path, and the verifier that gives its verdict in this process.
+export { Infrix, PromptedApp, DEFAULT_AGENT_ENDPOINT } from './infrix';
+export type { InfrixOptions, InfrixVerifyOptions, InfrixVerdict, ProvedApp } from './infrix';
+export { verifyOffline, verifyOfflineJSON, verifierManifest } from './proofs/verifier';
+export type { OfflineVerifyOptions, VerifierManifest } from './proofs/verifier';
 export { verifyLocalProof, hasReplayCapsule } from './proofs/verifyLocal';
 export type { VerifyRequire, LocalProofCheck, StatedByPackage, ProofVerifyResult } from './proofs/verifyLocal';
 

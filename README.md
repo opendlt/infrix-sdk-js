@@ -53,8 +53,18 @@ node verify.mjs
 `@infrix/verify` recomputes the package's hashes and compares its parts. It does
 **not** check the approval signatures, the policy decisions or the anchor, so an
 intact package is not yet a verified proof: whoever changes a package can recompute
-its hashes. The full verifier is the `infrix` CLI, which decides the assurance
-level on your machine:
+its hashes. The full verifier decides the assurance level on your machine, against the
+pin of a network or an Accumulate endpoint. It is in the same package as WebAssembly,
+for Node and the browser:
+
+```js
+import { verifyProof } from '@infrix/verify/verifier';
+
+const report = await verifyProof(textOfTheProofFile, { l0Network: 'kermit' });
+console.log(report.verified, report.tier);
+```
+
+and it is the `infrix` CLI:
 
 ```sh
 infrix verify proof.infrix.json                                              # signatures and policies, offline

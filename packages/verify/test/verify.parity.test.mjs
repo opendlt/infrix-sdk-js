@@ -54,4 +54,10 @@ test('vendored verifier closure matches the Nexus source of truth', { skip: webR
     const source = readFileSync(path.join(webRoot, 'testdata', name), 'utf8');
     assert.equal(committed, source, `src/${name} drifted from ${webRoot}/testdata/${name} — run \`npm run vendor\``);
   }
+  // The verifier is the file that Nexus embeds, byte for byte, and so are the packages it is tested on.
+  const copies = { 'verifier.js': 'verifier', 'verifier.d.ts': 'verifier', 'manifest.js': 'verifier', 'wasm_exec.js': 'verifier', 'infrix-verify.wasm': 'verifier', 'run-fixture.proof.json': 'testdata', 'run-fixture.pin.json': 'testdata' };
+  for (const [name, dir] of Object.entries(copies)) {
+    const held = dir === 'verifier' ? path.join(srcDir, 'verifier', name) : path.join(here, 'fixtures', name.replace('run-fixture.', 'run-'));
+    assert.ok(readFileSync(held).equals(readFileSync(path.join(webRoot, dir, name))), `${held} drifted from ${webRoot}/${dir}/${name} — run \`npm run vendor\``);
+  }
 });

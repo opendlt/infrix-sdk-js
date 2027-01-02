@@ -42,6 +42,12 @@ export const FILES = [
   'components/proofReceiptView.js',
 ];
 
+// The verifier itself, which infrix-core's scripts/build-verify-wasm.mjs writes into Nexus: copied byte for byte into src/verifier.
+export const VERIFIER = ['verifier.js', 'verifier.d.ts', 'manifest.js', 'wasm_exec.js', 'infrix-verify.wasm'];
+
+// The packages that the tests verify: a real local run with the pin of its network.
+export const RUN = { 'run-fixture.proof.json': 'run-proof.json', 'run-fixture.pin.json': 'run-pin.json' };
+
 const HEADER = '// VENDORED from pkg/nexus/web by @infrix/verify scripts/vendor.mjs. Do not edit.\n';
 const rewrite = (src) => src.replace(/from\s+'\/(?:lib|components)\/([^']+)'/g, "from './$1'");
 
@@ -79,4 +85,17 @@ for (const name of FIXTURES) {
   fs.writeFileSync(path.join(outDir, name), fs.readFileSync(abs, 'utf8'));
 }
 
-console.log(`@infrix/verify: vendored ${FILES.length} module(s) + ${FIXTURES.length} fixture(s) into src/`);
+const copies = [
+  ...VERIFIER.map((name) => [path.join(webRoot, 'verifier', name), path.join(outDir, 'verifier', name)]),
+  ...Object.entries(RUN).map(([from, to]) => [path.join(webRoot, 'testdata', from), path.join(pkgRoot, 'test', 'fixtures', to)]),
+];
+for (const [from, to] of copies) {
+  if (!fs.existsSync(from)) {
+    console.error(`vendor: missing source ${from}`);
+    process.exit(1);
+  }
+  fs.mkdirSync(path.dirname(to), { recursive: true });
+  fs.copyFileSync(from, to);
+}
+
+console.log(`@infrix/verify: vendored ${FILES.length} module(s), ${FIXTURES.length} fixture(s) and the verifier (${VERIFIER.length} files) into src/`);

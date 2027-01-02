@@ -2,6 +2,7 @@
  * The bridge to the verifier: `infrix verify`, the engine that an auditor runs.
  * Node only.
  */
+import { readReport } from './report';
 import type { PortableProof, ProofVerifyResult } from './verifyLocal';
 
 /** What the verifier is given to check a proof against, and what the caller requires. */
@@ -10,6 +11,9 @@ export interface VerifierOptions {
   l0?: string;
   /** The file with the pin of the network the proof was made on. A local run writes its own: `pin.local-embedded.json`. */
   l0Pin?: string;
+  /** The account and key page that govern the release, for G1 and G2. */
+  governanceAccount?: string;
+  governancePage?: string;
   /** The least tier, such as "L4/G2". */
   require?: string;
   /** The `infrix` program, when it is not on the PATH. */
@@ -40,7 +44,7 @@ function nodeRequire(mod: string): unknown {
 
 /** Run `infrix verify --json` over a proof and read its report. */
 export function runInfrixVerify(
-  pkg: PortableProof,
+  pkg: PortableProof | string, // the text of its file, or the object it was read into
   opts: VerifierOptions,
 ): CliVerifyResult {
   const cp = nodeRequire('child_process') as { spawnSync: (c: string, a: string[], o: unknown) => { status: number | null; stdout?: string; stderr?: string; error?: Error } };
@@ -48,11 +52,13 @@ export function runInfrixVerify(
   const os = nodeRequire('os') as { tmpdir: () => string };
   const path = nodeRequire('path') as { join: (...p: string[]) => string };
   const tmp = path.join(os.tmpdir(), `infrix-proof-${process.pid}-${process.hrtime.bigint()}.json`);
-  fs.writeFileSync(tmp, JSON.stringify(pkg));
+  fs.writeFileSync(tmp, typeof pkg === 'string' ? pkg : JSON.stringify(pkg));
   try {
     const args = ['verify', tmp, '--json'];
     if (opts.l0) args.push('--l0', opts.l0);
     if (opts.l0Pin) args.push('--l0-pin', opts.l0Pin);
+    if (opts.governanceAccount) args.push('--governance-account', opts.governanceAccount);
+    if (opts.governancePage) args.push('--governance-page', opts.governancePage);
     if (opts.require) args.push('--require', opts.require);
     const res = cp.spawnSync(opts.cli ?? 'infrix', args, { encoding: 'utf8' });
     if (res.error) {
@@ -73,28 +79,4 @@ export function runInfrixVerify(
       // best-effort temp cleanup
     }
   }
-}
-
-/** The verifier's report, or undefined when the output holds none. */
-function readReport(stdout: string): ProofVerifyResult | undefined {
-  let r: Record<string, unknown>;
-  try {
-    r = JSON.parse(stdout) as Record<string, unknown>;
-  } catch {
-    return undefined;
-  }
-  if (!r || typeof r.verified !== 'boolean' || typeof r.proofLevel !== 'string' || typeof r.governanceLevel !== 'string') return undefined;
-  const checks = Array.isArray(r.checks) ? (r.checks as Array<{ name?: string; status?: string; detail?: string }>) : [];
-  return {
-    verified: r.verified,
-    intact: r.intact === true,
-    proofLevel: r.proofLevel,
-    governanceLevel: r.governanceLevel,
-    tier: typeof r.tier === 'string' ? r.tier : `${r.proofLevel}/${r.governanceLevel}`,
-    replayAvailable: r.replayAvailable === true,
-    l0Verified: r.l0Verified === true,
-    replayVerified: r.replayVerified === true,
-    reasons: checks.filter((c) => c.status === 'fail').map((c) => `${c.name}: ${c.detail ?? 'failed'}`),
-    notChecked: checks.filter((c) => c.status === 'skip').map((c) => `${c.name}: ${c.detail ?? 'skipped'}`),
-  };
 }

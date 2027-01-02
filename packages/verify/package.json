@@ -1,11 +1,15 @@
 {
   "name": "@infrix/verify",
   "version": "0.2.0",
-  "description": "Browser-side check that an Infrix portable proof package is intact (hashes and parts, offline), shared by the Infrix SDKs and Nexus. It gives no assurance level; `infrix verify` does.",
+  "description": "Browser-side check that an Infrix portable proof package is intact (hashes and parts, offline), shared by the Infrix SDKs and Nexus, and the verifier itself as WebAssembly (@infrix/verify/verifier), which gives the verdict and the level.",
   "type": "module",
   "main": "src/index.js",
   "exports": {
     ".": "./src/index.js",
+    "./verifier": {
+      "types": "./src/verifier/verifier.d.ts",
+      "default": "./src/verifier/verifier.js"
+    },
     "./proofReceiptView.js": "./src/proofReceiptView.js",
     "./*": "./src/*"
   },
