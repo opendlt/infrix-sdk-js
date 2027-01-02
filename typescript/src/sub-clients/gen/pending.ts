@@ -31,6 +31,7 @@ export interface PendingForIdAnswer {
   readonly updated: unknown;
   readonly url: unknown;
   readonly version: unknown;
+  readonly wait: unknown;
 }
 
 /** Typed reads of the node's /v4/pending routes, generated from the route census. */
@@ -59,6 +60,7 @@ export class PendingReads extends SubClient {
       updated: genDeclared('GET /v4/pending/{id}', 'updated', r.updated),
       url: genDeclared('GET /v4/pending/{id}', 'url', r.url),
       version: genDeclared('GET /v4/pending/{id}', 'version', r.version),
+      wait: genDeclared('GET /v4/pending/{id}', 'wait', r.wait),
     };
   }
 }

@@ -43,6 +43,7 @@ export interface CapabilitiesGrantsForIdChainAnswer {
 export interface CapabilitiesManifestForContractAnswer {
   readonly contract: unknown;
   readonly detail: unknown;
+  readonly granted: unknown;
   readonly missing: unknown;
   readonly provided: unknown;
   readonly required: unknown;
@@ -131,6 +132,7 @@ export class CapabilitiesReads extends SubClient {
     return {
       contract: genDeclared('GET /v4/capabilities/manifest/{contract}', 'contract', r.contract),
       detail: genDeclared('GET /v4/capabilities/manifest/{contract}', 'detail', r.detail),
+      granted: genDeclared('GET /v4/capabilities/manifest/{contract}', 'granted', r.granted),
       missing: genDeclared('GET /v4/capabilities/manifest/{contract}', 'missing', r.missing),
       provided: genDeclared('GET /v4/capabilities/manifest/{contract}', 'provided', r.provided),
       required: genDeclared('GET /v4/capabilities/manifest/{contract}', 'required', r.required),
