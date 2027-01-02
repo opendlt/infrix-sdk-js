@@ -36,6 +36,7 @@ const EXPECTED_IMPORTS = [
   'host_governance_require_approval',
   'host_governance_transition_object',
   'host_object_read',
+  'host_panic', // contractAbort: any contract may stop
   'host_policy_evaluate',
 ];
 
@@ -44,6 +45,7 @@ async function instantiate(handlers) {
   const module = await WebAssembly.compile(readFileSync(probePath));
   const calls = [];
   let exp;
+  handlers = { host_panic: (exp, ptr, len) => { throw new Error(Buffer.from(new Uint8Array(exp.memory.buffer, ptr, len)).toString('utf8')); }, ...handlers };
   const imports = { infrix: {} };
   for (const name of EXPECTED_IMPORTS) {
     imports.infrix[name] = (...args) => {

@@ -59,9 +59,9 @@ export class GenRpcActs extends SubClient {
   }
 
   /** The act events.unsubscribe (POST /v4/acts/events/unsubscribe). */
-  async eventsUnsubscribe(params: { subscriptionId?: number } = {}): Promise<GenActAnswer> {
-    genCheckBody('events.unsubscribe', params, [['subscriptionId', false]]);
-    const answer = await this.rpc<GenActRaw>('events.unsubscribe', { subscriptionId: params.subscriptionId });
+  async eventsUnsubscribe(params: { subscribedBy?: string; subscriptionId?: number } = {}): Promise<GenActAnswer> {
+    genCheckBody('events.unsubscribe', params, [['subscribedBy', false], ['subscriptionId', false]]);
+    const answer = await this.rpc<GenActRaw>('events.unsubscribe', { subscribedBy: params.subscribedBy, subscriptionId: params.subscriptionId });
     return {
       governed: genDeclared('POST /v4/acts/{subsystem}/{action}', 'governed', answer.governed),
       intentId: genDeclared('POST /v4/acts/{subsystem}/{action}', 'intentId', answer.intentId),
@@ -312,9 +312,9 @@ export class GenRpcActs extends SubClient {
   }
 
   /** The act scheduler.cancel (POST /v4/acts/temporal/cancelSchedule). */
-  async schedulerCancel(params: { callbackId?: number } = {}): Promise<GenActAnswer> {
-    genCheckBody('scheduler.cancel', params, [['callbackId', false]]);
-    const answer = await this.rpc<GenActRaw>('scheduler.cancel', { callbackId: params.callbackId });
+  async schedulerCancel(params: { callbackId?: number; scheduledBy?: string } = {}): Promise<GenActAnswer> {
+    genCheckBody('scheduler.cancel', params, [['callbackId', false], ['scheduledBy', false]]);
+    const answer = await this.rpc<GenActRaw>('scheduler.cancel', { callbackId: params.callbackId, scheduledBy: params.scheduledBy });
     return {
       governed: genDeclared('POST /v4/acts/{subsystem}/{action}', 'governed', answer.governed),
       intentId: genDeclared('POST /v4/acts/{subsystem}/{action}', 'intentId', answer.intentId),
@@ -334,9 +334,9 @@ export class GenRpcActs extends SubClient {
   }
 
   /** The act temporal.cancelSchedule (POST /v4/acts/temporal/cancelSchedule). */
-  async temporalCancelSchedule(params: { callbackId?: number } = {}): Promise<GenActAnswer> {
-    genCheckBody('temporal.cancelSchedule', params, [['callbackId', false]]);
-    const answer = await this.rpc<GenActRaw>('temporal.cancelSchedule', { callbackId: params.callbackId });
+  async temporalCancelSchedule(params: { callbackId?: number; scheduledBy?: string } = {}): Promise<GenActAnswer> {
+    genCheckBody('temporal.cancelSchedule', params, [['callbackId', false], ['scheduledBy', false]]);
+    const answer = await this.rpc<GenActRaw>('temporal.cancelSchedule', { callbackId: params.callbackId, scheduledBy: params.scheduledBy });
     return {
       governed: genDeclared('POST /v4/acts/{subsystem}/{action}', 'governed', answer.governed),
       intentId: genDeclared('POST /v4/acts/{subsystem}/{action}', 'intentId', answer.intentId),

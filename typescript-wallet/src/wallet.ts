@@ -31,7 +31,7 @@
  */
 
 import { fromHex, toHex } from './crypto';
-import { ApprovalSigningRequest, bindApprovalSigningRequest, hash32Hex } from './approval-signing';
+import { ApprovalSigningRequest, bindApprovalSigningRequest, hash32Hex, signApprovalAsEd25519 } from './approval-signing';
 import { signGovernanceHalf } from './governance-signing';
 import { MemoryKeyStore, KeyStore, KeyInfo } from './keystore';
 import { SubmissionSigningRequest, checkSubmissionSigningRequest } from './submission-signing';
@@ -117,6 +117,13 @@ export interface ApproveIntentOptions {
   role?: string;
 }
 
+/** An approver whose signature of the plan's governance transaction the network refused as too old, and who signs again. */
+export interface SignAgain {
+  identity: string;
+  stageId: string;
+  reason: string;
+}
+
 /** approval.submit's stage-path result. */
 export interface ApprovalSubmitResult {
   approvalId: string;
@@ -127,6 +134,8 @@ export interface ApprovalSubmitResult {
   evidenceId?: string;
   anchorId?: string;
   detail?: string;
+  /** With awaiting_more_approvals: who must approve the same plan again, the one who starts the transaction first, and why. */
+  signAgain?: SignAgain[];
 }
 
 /** The IntentGoal members the governed-submit contract carries (goal.type travels as goalType). */
@@ -431,6 +440,7 @@ export class InfrixWallet {
    * (`approval.signing`), recomputes the node's digest from the published
    * fields and refuses to sign on a mismatch, binds the active key, signs the
    * canonical approval preimage, and submits it through `approval.submit`.
+   * It signs in the network's own ed25519 form at the page version the node publishes, so the approval's proof reaches G1.
    * The node verifies the signature against `keyPageRef` on Accumulate L0:
    * sha256(active public key) must be an entry on that page, the page must
    * belong to this ADI, and the ADI must hold the role.
@@ -460,6 +470,7 @@ export class InfrixWallet {
     if (!opts.rationale || opts.rationale.trim().length < 10) {
       throw new Error('rationale is required (at least 10 characters): the node records why every approval was signed');
     }
+    const activeKey = this.activeKey;
     const disclosure = { actor: this.adi, purpose: 'approval', workflowInstance: intentId };
     const material = (await this.rpc('approval.signing', {
       ...disclosure,
@@ -471,14 +482,16 @@ export class InfrixWallet {
     if (material.signerIdentity !== this.adi) {
       throw new Error(`the node bound the signing material to ${material.signerIdentity}, not to ${this.adi} — refusing to sign`);
     }
-    const { bound, preimage } = await bindApprovalSigningRequest(material, this.activeKey);
-    const signature = await this.keyStore.sign(this.activeKey, preimage);
+    // in the network's own form at the page version the node publishes, so the approval's proof reaches G1; a node that reads no network publishes none
+    const now = Date.now() * 1000;
+    const { bound, signature } = material.keyPageVersion
+      ? await signApprovalAsEd25519(material, now, activeKey, (m) => this.keyStore.sign(activeKey, m))
+      : await this.signBareApproval(material, activeKey);
     // the governance half (core brief 28by row 1; brief 28ch row 5): a stage naming the app's governance page is executed on Accumulate as the
     // plan's M-of-N WriteData, so the approval carries this approver's signature of it under that page (and, as the first approver, the
     // transaction itself); signGovernanceHalf checks the published material and transaction before anything is signed
-    const activeKey = this.activeKey;
     const governance = material.governance
-      ? await signGovernanceHalf(material.governance, fromHex(hash32Hex(bound.planHash)), BigInt(Date.now()) * 1000n, activeKey, (m) => this.keyStore.sign(activeKey, m))
+      ? await signGovernanceHalf(material.governance, fromHex(hash32Hex(bound.planHash)), BigInt(now) + 1n, activeKey, (m) => this.keyStore.sign(activeKey, m))
       : undefined;
 
     return (await this.rpc('approval.submit', {
@@ -489,12 +502,19 @@ export class InfrixWallet {
       role: bound.signerRole ?? '',
       keyPageRef: bound.keyPageRef,
       signature: toHex(signature),
-      signerPublicKey: toHex(this.activeKey),
-      signatureAlgorithm: 'ed25519',
+      signerPublicKey: toHex(activeKey),
+      signatureAlgorithm: bound.signatureType ? `accumulate:${bound.signatureType}` : 'ed25519',
+      ...(bound.signatureType ? { signerVersion: bound.signerVersion, signatureTimestamp: bound.signatureTimestamp } : {}),
       rationale: opts.rationale,
       ...(governance ? { governanceSignature: governance.governanceSignature } : {}),
       ...(governance && governance.governanceTransaction ? { governanceTransaction: governance.governanceTransaction } : {}),
     })) as unknown as ApprovalSubmitResult;
+  }
+
+  /** The original form: a bare Ed25519 signature over the preimage, which names no key page version. */
+  private async signBareApproval(material: ApprovalSigningRequest, key: Uint8Array) {
+    const { bound, preimage } = await bindApprovalSigningRequest(material, key);
+    return { bound, signature: await this.keyStore.sign(key, preimage) };
   }
 
   /**

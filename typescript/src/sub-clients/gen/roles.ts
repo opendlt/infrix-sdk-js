@@ -13,7 +13,9 @@ export interface RolesHoldersForRoleAnswer {
 
 /** What POST /v4/roles/assign answers: every member the route declares. */
 export interface RolesWriteAssignAnswer {
+  readonly bindingId: unknown;
   readonly governed: unknown;
+  readonly intentId: unknown;
   readonly status: unknown;
 }
 
@@ -40,8 +42,9 @@ export interface RolesWriteEmergencyAnswer {
 /** The body members POST /v4/roles/emergency accepts. */
 export interface RolesWriteEmergencyBody {
   readonly actor: unknown;
+  readonly duration?: unknown;
   readonly identity: unknown;
-  readonly justification?: unknown;
+  readonly justification: unknown;
   readonly role: unknown;
   readonly scopeTarget?: unknown;
   readonly scopeType?: unknown;
@@ -51,6 +54,7 @@ export interface RolesWriteEmergencyBody {
 export interface RolesWriteRevokeAnswer {
   readonly bindingId: unknown;
   readonly governed: unknown;
+  readonly intentId: unknown;
   readonly reason: unknown;
   readonly status: unknown;
 }
@@ -87,15 +91,17 @@ export class RolesWrites extends SubClient {
     genCheckBody('POST /v4/roles/assign', body, [['actor', true], ['identity', true], ['role', true], ['scope', false]]);
     const r = await this.rest<Partial<RolesWriteAssignAnswer>>('POST', '/v4/roles/assign', { actor: body.actor, identity: body.identity, role: body.role, scope: body.scope });
     return {
+      bindingId: genDeclared('POST /v4/roles/assign', 'bindingId', r.bindingId),
       governed: genDeclared('POST /v4/roles/assign', 'governed', r.governed),
+      intentId: genDeclared('POST /v4/roles/assign', 'intentId', r.intentId),
       status: genDeclared('POST /v4/roles/assign', 'status', r.status),
     };
   }
 
   /** Send POST /v4/roles/emergency. */
   async emergency(body: RolesWriteEmergencyBody): Promise<RolesWriteEmergencyAnswer> {
-    genCheckBody('POST /v4/roles/emergency', body, [['actor', true], ['identity', true], ['justification', false], ['role', true], ['scopeTarget', false], ['scopeType', false]]);
-    const r = await this.rest<Partial<RolesWriteEmergencyAnswer>>('POST', '/v4/roles/emergency', { actor: body.actor, identity: body.identity, justification: body.justification, role: body.role, scopeTarget: body.scopeTarget, scopeType: body.scopeType });
+    genCheckBody('POST /v4/roles/emergency', body, [['actor', true], ['duration', false], ['identity', true], ['justification', true], ['role', true], ['scopeTarget', false], ['scopeType', false]]);
+    const r = await this.rest<Partial<RolesWriteEmergencyAnswer>>('POST', '/v4/roles/emergency', { actor: body.actor, duration: body.duration, identity: body.identity, justification: body.justification, role: body.role, scopeTarget: body.scopeTarget, scopeType: body.scopeType });
     return {
       governed: genDeclared('POST /v4/roles/emergency', 'governed', r.governed),
       identity: genDeclared('POST /v4/roles/emergency', 'identity', r.identity),
@@ -115,6 +121,7 @@ export class RolesWrites extends SubClient {
     return {
       bindingId: genDeclared('POST /v4/roles/revoke', 'bindingId', r.bindingId),
       governed: genDeclared('POST /v4/roles/revoke', 'governed', r.governed),
+      intentId: genDeclared('POST /v4/roles/revoke', 'intentId', r.intentId),
       reason: genDeclared('POST /v4/roles/revoke', 'reason', r.reason),
       status: genDeclared('POST /v4/roles/revoke', 'status', r.status),
     };

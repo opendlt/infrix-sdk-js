@@ -862,6 +862,14 @@ export interface ApprovalSubmitOptions {
   expiresAt?: string;
 }
 
+/** An approver whose signature of the plan's governance transaction Accumulate refused as too old, and who approves the same plan again. */
+export interface SignAgain {
+  identity: string;
+  stageId: string;
+  /** What Accumulate answered. */
+  reason: string;
+}
+
 /** Result of a signed stage approval (intent.approve / governed.approve / approval.submit). */
 export interface GovernedApproveResult {
   intentId: string;
@@ -873,6 +881,22 @@ export interface GovernedApproveResult {
   evidenceId?: string;
   anchorId?: string;
   detail?: string;
+  /** With awaiting_more_approvals: who signs again, the approver who starts the transaction first. */
+  signAgain?: SignAgain[];
+}
+
+/** What the approver also signs when the stage names the app's governance page (@infrix/wallet signGovernanceHalf). */
+export interface GovernanceSigningMaterial {
+  account: string;
+  page: string;
+  bundleId: string;
+  payload: string;
+  /** The governance page's version on the network, which the signature names. */
+  pageVersion: number;
+  transaction?: string;
+  transactionHash?: string;
+  /** Why this approver, whose approval is recorded, signs again. */
+  signAgain?: string;
 }
 
 /**
@@ -895,7 +919,10 @@ export interface ApprovalSigningRequest {
   conditions: { minBlockHeight?: number; maxBlockHeight?: number; requiredState?: string };
   signerIdentity: string;
   keyPageRef: string;
+  /** The version `keyPageRef` has on the network, which a network signature names; absent when the node reads no network that holds the page. */
+  keyPageVersion?: number;
   digest: string;
+  governance?: GovernanceSigningMaterial;
 }
 
 // =============================================================================

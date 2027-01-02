@@ -30,6 +30,7 @@ async function probe({ caller = '', owner = '', txInfo = '' } = {}) {
     host_env_caller: (out) => put(out, caller),
     host_env_owner: (out) => put(out, owner),
     host_env_tx_info: (out) => put(out, txInfo),
+    host_panic: () => {}, // the contract traps right after it
     host_assert: (ok, p, n) => {
       if (!ok) throw new Reverted(mem(p, n).toString());
     },

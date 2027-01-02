@@ -62,15 +62,16 @@ export interface CapabilitiesWriteGrantsBody {
   readonly capability: unknown;
   readonly expiry?: unknown;
   readonly grantId?: unknown;
-  readonly grantPurpose?: unknown;
+  readonly grantPurpose: unknown;
   readonly grantee: unknown;
   readonly targetScope?: unknown;
-  readonly workflowStageScope?: unknown;
+  readonly workflowStageScope: unknown;
 }
 
 /** What POST /v4/capabilities/grants/{id}/revoke answers: every member the route declares. */
 export interface CapabilitiesWriteGrantsForIdRevokeAnswer {
   readonly id: unknown;
+  readonly intentId: unknown;
   readonly reason: unknown;
   readonly status: unknown;
 }
@@ -146,7 +147,7 @@ export class CapabilitiesWrites extends SubClient {
 
   /** Send POST /v4/capabilities/grants. */
   async grants(body: CapabilitiesWriteGrantsBody): Promise<CapabilitiesWriteGrantsAnswer> {
-    genCheckBody('POST /v4/capabilities/grants', body, [['actor', true], ['capability', true], ['expiry', false], ['grantId', false], ['grantPurpose', false], ['grantee', true], ['targetScope', false], ['workflowStageScope', false]]);
+    genCheckBody('POST /v4/capabilities/grants', body, [['actor', true], ['capability', true], ['expiry', false], ['grantId', false], ['grantPurpose', true], ['grantee', true], ['targetScope', false], ['workflowStageScope', true]]);
     const r = await this.rest<Partial<CapabilitiesWriteGrantsAnswer>>('POST', '/v4/capabilities/grants', { actor: body.actor, capability: body.capability, expiry: body.expiry, grantId: body.grantId, grantPurpose: body.grantPurpose, grantee: body.grantee, targetScope: body.targetScope, workflowStageScope: body.workflowStageScope });
     return {
       governed: genDeclared('POST /v4/capabilities/grants', 'governed', r.governed),
@@ -163,6 +164,7 @@ export class CapabilitiesWrites extends SubClient {
     const r = await this.rest<Partial<CapabilitiesWriteGrantsForIdRevokeAnswer>>('POST', `/v4/capabilities/grants/${encodeURIComponent(id)}/revoke`, { actor: body.actor, reason: body.reason });
     return {
       id: genDeclared('POST /v4/capabilities/grants/{id}/revoke', 'id', r.id),
+      intentId: genDeclared('POST /v4/capabilities/grants/{id}/revoke', 'intentId', r.intentId),
       reason: genDeclared('POST /v4/capabilities/grants/{id}/revoke', 'reason', r.reason),
       status: genDeclared('POST /v4/capabilities/grants/{id}/revoke', 'status', r.status),
     };

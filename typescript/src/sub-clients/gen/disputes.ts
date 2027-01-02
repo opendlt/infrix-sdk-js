@@ -7,12 +7,14 @@ import type { GenRest, GenRpc } from './runtime';
 /** What GET /v4/disputes answers: every member the route declares. */
 export interface DisputesRootAnswer {
   readonly cases: unknown;
+  readonly pagination: unknown;
   readonly total: unknown;
 }
 
 /** The query parameters GET /v4/disputes declares. */
 export interface DisputesRootQuery {
   readonly limit?: number;
+  readonly offset?: number;
 }
 
 /** What GET /v4/disputes/{id} answers: every member the route declares. */
@@ -32,6 +34,7 @@ export interface DisputesForIdAnswer {
 
 /** What POST /v4/disputes answers: every member the route declares. */
 export interface DisputesWriteRootAnswer {
+  readonly caseId: unknown;
   readonly governed: unknown;
   readonly intentId: unknown;
   readonly panelId: unknown;
@@ -86,10 +89,11 @@ export interface DisputesWriteForIdSignBody {
 export class DisputesReads extends SubClient {
   /** Read GET /v4/disputes. */
   async root(opts: DisputesRootQuery = {}): Promise<DisputesRootAnswer> {
-    const query = genQuery('GET /v4/disputes', [['limit', opts.limit, 'int']]);
+    const query = genQuery('GET /v4/disputes', [['limit', opts.limit, 'int'], ['offset', opts.offset, 'int']]);
     const r = await this.rest<Partial<DisputesRootAnswer>>('GET', `/v4/disputes${query}`);
     return {
       cases: genDeclared('GET /v4/disputes', 'cases', r.cases),
+      pagination: genDeclared('GET /v4/disputes', 'pagination', r.pagination),
       total: genDeclared('GET /v4/disputes', 'total', r.total),
     };
   }
@@ -125,6 +129,7 @@ export class DisputesWrites extends SubClient {
     genCheckBody('POST /v4/disputes', body, [['actor', true], ['contestedOutcomeId', true], ['disputeId', false], ['evidenceBundleId', false], ['panelId', true], ['reason', false], ['requestedRemediation', false], ['trustProfileRef', false]]);
     const r = await this.rest<Partial<DisputesWriteRootAnswer>>('POST', '/v4/disputes', { actor: body.actor, contestedOutcomeId: body.contestedOutcomeId, disputeId: body.disputeId, evidenceBundleId: body.evidenceBundleId, panelId: body.panelId, reason: body.reason, requestedRemediation: body.requestedRemediation, trustProfileRef: body.trustProfileRef });
     return {
+      caseId: genDeclared('POST /v4/disputes', 'caseId', r.caseId),
       governed: genDeclared('POST /v4/disputes', 'governed', r.governed),
       intentId: genDeclared('POST /v4/disputes', 'intentId', r.intentId),
       panelId: genDeclared('POST /v4/disputes', 'panelId', r.panelId),

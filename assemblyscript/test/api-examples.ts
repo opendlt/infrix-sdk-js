@@ -2,8 +2,8 @@
 // shows is what the compiler accepted. `npm test` compiles it.
 
 import {
-  ABI, ACU20, AccountType, Address, Calls, Contract, Crypto, Env, ErrorCode, Events, Governance, Hash, L0,
-  ReentrancyGuard, Shapes, Storage, StorageMap, Topic, U256, Utils, abiAlloc, abiFree,
+  ABI, ACU20, AccountType, Address, Calls, Contract, Crypto, Disclosure, Env, ErrorCode, Events, Governance, Hash, L0,
+  LogLevel, ReentrancyGuard, Shapes, Storage, StorageMap, Topic, U256, Utils, abiAlloc, abiFree,
 } from "../assembly/index";
 
 export function u256(bytes: Uint8Array): bool {
@@ -81,12 +81,14 @@ export function env(): bool {
   const self: Address = Env.selfAddress();
 
   const height: u64 = Env.blockHeight();
+  const last: Hash | null = Env.blockHash(height - 1); // one of the 256 blocks before this one, or null
   const left: u64 = Env.gasRemaining();
 
   Env.require(!caller.isEmpty(), ErrorCode.UNAUTHORIZED); // fails the call with that code
   Env.assert(left > 1000, "too little gas left"); // fails the call with that message
+  Env.logAt(LogLevel.WARN, "running low"); // read in the contract's log, also when the call fails
   // #endregion
-  return height > 0 && !origin.eq(self);
+  return last !== null && !origin.eq(self);
 }
 
 export function l0(tokens: Address, data: Address, page: Address, to: Address): u32 {
@@ -155,6 +157,17 @@ export function crypto(data: Uint8Array, signature: Uint8Array, publicKey: Uint8
   const signer: Uint8Array | null = Crypto.secp256k1Recover(digest, signature, 0);
   // #endregion
   return valid && signer !== null && mac.length == 32 && !hash.eq(joined);
+}
+
+export function disclosure(requestJson: string): u32 {
+  // #region disclosure
+  // the holder proves an issuer signed a document, and shows only the messages it chooses
+  const shown: Disclosure | null = Crypto.disclosedMessages(requestJson);
+  if (shown === null) return 0;
+  const country: Uint8Array | null = shown.message(2); // null when the holder kept it back
+  const keptBack: u32 = shown.hidden;
+  // #endregion
+  return country === null ? 0 : keptBack;
 }
 
 export function calls(token: Address, owner: Address): bool {

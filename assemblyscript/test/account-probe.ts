@@ -1,7 +1,7 @@
 // Test-only entry point (never published). It drives the real Storage, Env, L0 and
 // Governance wrappers over the host's frame, account, queued-write and query imports
 // with byte strings the JS test writes into linear memory (see crypto-probe.ts).
-import { Calls, Crypto, Env, L0, Shapes, Storage } from "../assembly/sdk";
+import { Calls, Crypto, Env, Events, L0, Mission, Sentient, Shadow, Shapes, Storage, Temporal } from "../assembly/sdk";
 import { Governance } from "../assembly/governance";
 import { Address, Hash, U256 } from "../assembly/types";
 
@@ -112,6 +112,77 @@ export function run(op: i32, count: i32, x: i64, y: i64, z: i64): i64 {
       return text(names.join(" "));
     }
     case 54: return L0.appendData(u[0], a[1]);
+    case 55: return Mission.callsTotal();
+    case 56: return Mission.errorRate();
+    case 57: return Mission.gasAvg();
+    case 58: return Mission.uptime();
+    case 59: return Mission.anomalyScore();
+    case 60: return Mission.sloStatus(s[0]);
+    case 61: return bytes(Temporal.stateAtBlock(u[0], a[1], x));
+    case 62: {
+      let out = "";
+      const changes = Temporal.myStateHistory(a[0], <u32>x);
+      for (let i = 0; i < changes.length; i++) {
+        const o = changes[i].oldValue;
+        const n = changes[i].newValue;
+        out += changes[i].block.toString() + ":" + (o === null ? "none" : "'" + String.UTF8.decode(o.buffer) + "'") + ">" +
+          (n === null ? "none" : "'" + String.UTF8.decode(n.buffer) + "'") + ";";
+      }
+      return text(out);
+    }
+    case 63: return Temporal.myCallCount(x);
+    case 64: return Temporal.myGasTrend(x);
+    case 65: return Temporal.myUniqueCallers(x);
+    case 66: return text(Temporal.scheduleAt(x, s[0], y == 0 ? [] : [<u64>y, u64.MAX_VALUE]));
+    case 67: return text(Temporal.scheduleRecurring(x, s[0], [], <u32>y));
+    case 68: return text(Temporal.cancelSchedule(s[0]));
+    case 69: return text(Events.subscribe(s[0], s[1], s[2]));
+    case 70: return text(Events.unsubscribe(s[0]));
+    case 71: return Temporal.myGasTotal(x);
+    case 72: {
+      const e = Temporal.myLastError(x);
+      return text(e === null ? null : e.block.toString() + " " + e.message);
+    }
+    case 73: {
+      const f = Sentient.feed(s[0]);
+      return text(f === null ? null : [f.value.toString(), f.confidence.toString(), f.updatedAt.toString(), f.unit, f.source].join(" "));
+    }
+    case 74: return Sentient.myValueOutflow(x);
+    case 75: return Sentient.isQuarantined(u[0]) ? 1 : 0;
+    case 76: return Shadow.level(s[0]);
+    case 77: return bytes(Shadow.encrypt(a[0]));
+    case 78: return bytes(Shadow.decrypt(a[0]));
+    case 79: {
+      const v = Shadow.read(s[0]);
+      return text(v === null ? null : [String.UTF8.decode(v.data.buffer), (<i32>v.level).toString(), v.decrypted.toString()].join(" "));
+    }
+    case 80: { Shadow.set(s[0], a[1]); return bytes(Shadow.get(s[0])); }
+    case 81: { const h = Env.blockHash(x); return bytes(h === null ? null : h.toBytes()); }
+    case 82: { const h = Env.prevBlockHash(); return bytes(h === null ? null : h.toBytes()); }
+    case 83: return bytes(Env.randomSeed());
+    case 84: return <i64>Env.blockGasLimit();
+    case 85: return text(Env.blockProposer().toString());
+    case 86: return text(Env.chainId());
+    case 87: return text(Env.blockInfoJson());
+    case 88: { Env.logAt(<u32>x, s[0]); return 0; }
+    case 89: { Env.panic(s[0]); return 0; }
+    case 90: { if (x == 0) throw new Error(s[0]); return a[<i32>x].length; }
+    case 91: return bytes(Env.txData());
+    case 92: return bytes(Calls.returnData());
+    case 93: return Env.txNonce();
+    case 94: return Env.gasPrice();
+    case 95: return Env.blockTimeNanos();
+    case 96: { Env.log(s[0]); return 0; }
+    case 97: return text(Shapes.paramJson(s[0]));
+    case 98: return text(Shapes.paramsJson());
+    case 99: return text(Shapes.paramU64Array(s[0]).join(" "));
+    case 100: {
+      const d = Crypto.disclosedMessages(s[0]);
+      if (d === null) return -1;
+      const said: string[] = [d.hidden.toString(), d.message(0) === null ? "kept" : "shown"];
+      for (let i = 0; i < d.indices.length; i++) said.push(d.indices[i].toString() + "=" + d.message(d.indices[i])![31].toString());
+      return text(said.join(" "));
+    }
   }
   return -2;
 }

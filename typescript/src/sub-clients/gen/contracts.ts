@@ -63,6 +63,11 @@ export interface ContractsForAddrStateForKeyAnswer {
   readonly value: unknown;
 }
 
+/** The query parameters GET /v4/contracts/{addr}/state/{key} declares. */
+export interface ContractsForAddrStateForKeyQuery {
+  readonly height?: number;
+}
+
 /** What GET /v4/contracts/{addr}/state/{key}/proof answers: every member the route declares. */
 export interface ContractsForAddrStateForKeyProofAnswer {
   readonly blockHeight: unknown;
@@ -143,10 +148,11 @@ export class ContractsReads extends SubClient {
   }
 
   /** Read GET /v4/contracts/{addr}/state/{key}. */
-  async forAddrStateForKey(addr: string, key: string): Promise<ContractsForAddrStateForKeyAnswer> {
+  async forAddrStateForKey(addr: string, key: string, opts: ContractsForAddrStateForKeyQuery = {}): Promise<ContractsForAddrStateForKeyAnswer> {
     genPathValue('GET /v4/contracts/{addr}/state/{key}', 'addr', addr, 'string');
     genPathValue('GET /v4/contracts/{addr}/state/{key}', 'key', key, 'string');
-    const r = await this.rest<Partial<ContractsForAddrStateForKeyAnswer>>('GET', `/v4/contracts/${encodeURIComponent(addr)}/state/${encodeURIComponent(key)}`);
+    const query = genQuery('GET /v4/contracts/{addr}/state/{key}', [['height', opts.height, 'int']]);
+    const r = await this.rest<Partial<ContractsForAddrStateForKeyAnswer>>('GET', `/v4/contracts/${encodeURIComponent(addr)}/state/${encodeURIComponent(key)}${query}`);
     return {
       blockHash: genDeclared('GET /v4/contracts/{addr}/state/{key}', 'blockHash', r.blockHash),
       blockNumber: genDeclared('GET /v4/contracts/{addr}/state/{key}', 'blockNumber', r.blockNumber),

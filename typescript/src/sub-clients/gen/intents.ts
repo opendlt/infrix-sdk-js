@@ -4,6 +4,28 @@ import { SubClient } from '../base';
 import { genCheckBody, genDeclared, genParkedGuard, genPathValue, genQuery } from './runtime';
 import type { GenRest, GenRpc } from './runtime';
 
+/** What GET /v4/intents/answer answers: every member the route declares. */
+export interface IntentsAnswerAnswer {
+  readonly intent: unknown;
+}
+
+/** The query parameters GET /v4/intents/answer declares. */
+export interface IntentsAnswerQuery {
+  readonly intentId?: string;
+}
+
+/** What GET /v4/intents/dossier answers: every member the route declares. */
+export interface IntentsDossierAnswer {
+  readonly exportedAt: unknown;
+  readonly intentId: unknown;
+  readonly version: unknown;
+}
+
+/** The query parameters GET /v4/intents/dossier declares. */
+export interface IntentsDossierQuery {
+  readonly intentId?: string;
+}
+
 /** What GET /v4/intents/outcome answers: every member the route declares. */
 export interface IntentsOutcomeAnswer {
   readonly audit: unknown;
@@ -20,6 +42,20 @@ export interface IntentsOutcomeAnswer {
 /** The query parameters GET /v4/intents/outcome declares. */
 export interface IntentsOutcomeQuery {
   readonly intentId?: string;
+}
+
+/** What GET /v4/intents/rules answers: every member the route declares. */
+export interface IntentsRulesAnswer {
+  readonly acknowledgedSubsystems: unknown;
+  readonly actions: unknown;
+  readonly clientCappedDoors: unknown;
+  readonly declaredGoals: unknown;
+  readonly dedicatedDoors: unknown;
+  readonly doorActsAs: unknown;
+  readonly goals: unknown;
+  readonly languagePatterns: unknown;
+  readonly limits: unknown;
+  readonly policyTypes: unknown;
 }
 
 /** What GET /v4/intents/submission-signing answers: every member the route declares. */
@@ -137,7 +173,7 @@ export interface IntentsWriteApproveBody {
   readonly governanceTransaction?: unknown;
   readonly identity: unknown;
   readonly intentId?: unknown;
-  readonly keyPageRef?: unknown;
+  readonly keyPageRef: unknown;
   readonly planHash: unknown;
   readonly rationale?: unknown;
   readonly role?: unknown;
@@ -167,9 +203,9 @@ export interface IntentsEip712ChallengeAnswer {
 
 /** The body members POST /v4/intents/eip712/challenge accepts. */
 export interface IntentsEip712ChallengeBody {
-  readonly address?: unknown;
+  readonly address: unknown;
   readonly domain?: unknown;
-  readonly signer?: unknown;
+  readonly signer: unknown;
   readonly ttlSeconds?: unknown;
 }
 
@@ -187,7 +223,7 @@ export interface IntentsEip712ChallengeVerifyAnswer {
 /** The body members POST /v4/intents/eip712/challenge/verify accepts. */
 export interface IntentsEip712ChallengeVerifyBody {
   readonly challenge?: unknown;
-  readonly signature?: unknown;
+  readonly signature: unknown;
 }
 
 /** What POST /v4/intents/resolve answers: every member the route declares. */
@@ -219,7 +255,7 @@ export interface IntentsWriteForIdApproveBody {
   readonly governanceTransaction?: unknown;
   readonly identity: unknown;
   readonly intentId?: unknown;
-  readonly keyPageRef?: unknown;
+  readonly keyPageRef: unknown;
   readonly planHash: unknown;
   readonly rationale?: unknown;
   readonly role?: unknown;
@@ -251,6 +287,26 @@ export interface IntentsWriteForIdCancelBody {
 
 /** Typed reads of the node's /v4/intents routes, generated from the route census. */
 export class IntentsReads extends SubClient {
+  /** Read GET /v4/intents/answer. */
+  async answer(opts: IntentsAnswerQuery = {}): Promise<IntentsAnswerAnswer> {
+    const query = genQuery('GET /v4/intents/answer', [['intentId', opts.intentId, 'string']]);
+    const r = await this.rest<Partial<IntentsAnswerAnswer>>('GET', `/v4/intents/answer${query}`);
+    return {
+      intent: genDeclared('GET /v4/intents/answer', 'intent', r.intent),
+    };
+  }
+
+  /** Read GET /v4/intents/dossier. */
+  async dossier(opts: IntentsDossierQuery = {}): Promise<IntentsDossierAnswer> {
+    const query = genQuery('GET /v4/intents/dossier', [['intentId', opts.intentId, 'string']]);
+    const r = await this.rest<Partial<IntentsDossierAnswer>>('GET', `/v4/intents/dossier${query}`);
+    return {
+      exportedAt: genDeclared('GET /v4/intents/dossier', 'exportedAt', r.exportedAt),
+      intentId: genDeclared('GET /v4/intents/dossier', 'intentId', r.intentId),
+      version: genDeclared('GET /v4/intents/dossier', 'version', r.version),
+    };
+  }
+
   /** Read GET /v4/intents/outcome. */
   async outcome(opts: IntentsOutcomeQuery = {}): Promise<IntentsOutcomeAnswer> {
     const query = genQuery('GET /v4/intents/outcome', [['intentId', opts.intentId, 'string']]);
@@ -265,6 +321,23 @@ export class IntentsReads extends SubClient {
       updated: genDeclared('GET /v4/intents/outcome', 'updated', r.updated),
       url: genDeclared('GET /v4/intents/outcome', 'url', r.url),
       version: genDeclared('GET /v4/intents/outcome', 'version', r.version),
+    };
+  }
+
+  /** Read GET /v4/intents/rules. */
+  async rules(): Promise<IntentsRulesAnswer> {
+    const r = await this.rest<Partial<IntentsRulesAnswer>>('GET', '/v4/intents/rules');
+    return {
+      acknowledgedSubsystems: genDeclared('GET /v4/intents/rules', 'acknowledgedSubsystems', r.acknowledgedSubsystems),
+      actions: genDeclared('GET /v4/intents/rules', 'actions', r.actions),
+      clientCappedDoors: genDeclared('GET /v4/intents/rules', 'clientCappedDoors', r.clientCappedDoors),
+      declaredGoals: genDeclared('GET /v4/intents/rules', 'declaredGoals', r.declaredGoals),
+      dedicatedDoors: genDeclared('GET /v4/intents/rules', 'dedicatedDoors', r.dedicatedDoors),
+      doorActsAs: genDeclared('GET /v4/intents/rules', 'doorActsAs', r.doorActsAs),
+      goals: genDeclared('GET /v4/intents/rules', 'goals', r.goals),
+      languagePatterns: genDeclared('GET /v4/intents/rules', 'languagePatterns', r.languagePatterns),
+      limits: genDeclared('GET /v4/intents/rules', 'limits', r.limits),
+      policyTypes: genDeclared('GET /v4/intents/rules', 'policyTypes', r.policyTypes),
     };
   }
 
@@ -341,7 +414,7 @@ export class IntentsReads extends SubClient {
 
   /** Read POST /v4/intents/eip712/challenge. */
   async eip712Challenge(body: IntentsEip712ChallengeBody): Promise<IntentsEip712ChallengeAnswer> {
-    genCheckBody('POST /v4/intents/eip712/challenge', body, [['address', false], ['domain', false], ['signer', false], ['ttlSeconds', false]]);
+    genCheckBody('POST /v4/intents/eip712/challenge', body, [['address', true], ['domain', false], ['signer', true], ['ttlSeconds', false]]);
     const r = await this.rest<Partial<IntentsEip712ChallengeAnswer>>('POST', '/v4/intents/eip712/challenge', { address: body.address, domain: body.domain, signer: body.signer, ttlSeconds: body.ttlSeconds });
     return {
       address: genDeclared('POST /v4/intents/eip712/challenge', 'address', r.address),
@@ -358,7 +431,7 @@ export class IntentsReads extends SubClient {
 
   /** Read POST /v4/intents/eip712/challenge/verify. */
   async eip712ChallengeVerify(body: IntentsEip712ChallengeVerifyBody): Promise<IntentsEip712ChallengeVerifyAnswer> {
-    genCheckBody('POST /v4/intents/eip712/challenge/verify', body, [['challenge', false], ['signature', false]]);
+    genCheckBody('POST /v4/intents/eip712/challenge/verify', body, [['challenge', false], ['signature', true]]);
     const r = await this.rest<Partial<IntentsEip712ChallengeVerifyAnswer>>('POST', '/v4/intents/eip712/challenge/verify', { challenge: body.challenge, signature: body.signature });
     return {
       ethAddress: genDeclared('POST /v4/intents/eip712/challenge/verify', 'ethAddress', r.ethAddress),
@@ -395,7 +468,7 @@ export class IntentsWrites extends SubClient {
 
   /** Send POST /v4/intents/approve. */
   async approve(body: IntentsWriteApproveBody): Promise<IntentsWriteApproveAnswer> {
-    genCheckBody('POST /v4/intents/approve', body, [['governanceSignature', false], ['governanceTransaction', false], ['identity', true], ['intentId', false], ['keyPageRef', false], ['planHash', true], ['rationale', false], ['role', false],
+    genCheckBody('POST /v4/intents/approve', body, [['governanceSignature', false], ['governanceTransaction', false], ['identity', true], ['intentId', false], ['keyPageRef', true], ['planHash', true], ['rationale', false], ['role', false],
       ['signature', false], ['signatureAlgorithm', false], ['signaturePayload', false], ['signatureTimestamp', false], ['signerPublicKey', false], ['signerVersion', false], ['stageId', true], ['targetId', false],
       ['targetType', false]]);
     const r = await this.rest<Partial<IntentsWriteApproveAnswer>>('POST', '/v4/intents/approve', { governanceSignature: body.governanceSignature, governanceTransaction: body.governanceTransaction, identity: body.identity, intentId: body.intentId, keyPageRef: body.keyPageRef, planHash: body.planHash, rationale: body.rationale, role: body.role,
@@ -425,7 +498,7 @@ export class IntentsWrites extends SubClient {
   /** Send POST /v4/intents/{id}/approve. */
   async forIdApprove(id: string, body: IntentsWriteForIdApproveBody): Promise<IntentsWriteForIdApproveAnswer> {
     genPathValue('POST /v4/intents/{id}/approve', 'id', id, 'string');
-    genCheckBody('POST /v4/intents/{id}/approve', body, [['governanceSignature', false], ['governanceTransaction', false], ['identity', true], ['intentId', false], ['keyPageRef', false], ['planHash', true], ['rationale', false], ['role', false],
+    genCheckBody('POST /v4/intents/{id}/approve', body, [['governanceSignature', false], ['governanceTransaction', false], ['identity', true], ['intentId', false], ['keyPageRef', true], ['planHash', true], ['rationale', false], ['role', false],
       ['signature', false], ['signatureAlgorithm', false], ['signaturePayload', false], ['signatureTimestamp', false], ['signerPublicKey', false], ['signerVersion', false], ['stageId', true], ['targetId', false],
       ['targetType', false]]);
     const r = await this.rest<Partial<IntentsWriteForIdApproveAnswer>>('POST', `/v4/intents/${encodeURIComponent(id)}/approve`, { governanceSignature: body.governanceSignature, governanceTransaction: body.governanceTransaction, identity: body.identity, intentId: body.intentId, keyPageRef: body.keyPageRef, planHash: body.planHash, rationale: body.rationale, role: body.role,

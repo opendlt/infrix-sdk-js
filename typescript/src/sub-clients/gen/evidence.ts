@@ -48,6 +48,7 @@ export interface EvidenceListAnswer {
 /** The query parameters GET /v4/evidence/list declares. */
 export interface EvidenceListQuery {
   readonly limit?: number;
+  readonly offset?: number;
 }
 
 /** Typed reads of the node's /v4/evidence routes, generated from the route census. */
@@ -89,7 +90,7 @@ export class EvidenceReads extends SubClient {
 
   /** Read GET /v4/evidence/list. */
   async list(opts: EvidenceListQuery = {}): Promise<EvidenceListAnswer> {
-    const query = genQuery('GET /v4/evidence/list', [['limit', opts.limit, 'int']]);
+    const query = genQuery('GET /v4/evidence/list', [['limit', opts.limit, 'int'], ['offset', opts.offset, 'int']]);
     const r = await this.rest<Partial<EvidenceListAnswer>>('GET', `/v4/evidence/list${query}`);
     return {
       items: genDeclared('GET /v4/evidence/list', 'items', r.items),

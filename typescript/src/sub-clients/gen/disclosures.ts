@@ -7,11 +7,6 @@ import type { GenRest, GenRpc } from './runtime';
 /** What GET /v4/disclosures/check answers: every member the route declares. */
 export interface DisclosuresCheckAnswer {
   readonly authorized: unknown;
-  readonly hasAccess: unknown;
-  readonly id: unknown;
-  readonly identity: unknown;
-  readonly reason: unknown;
-  readonly state: unknown;
   readonly targetId: unknown;
   readonly targetType: unknown;
   readonly viewer: unknown;
@@ -42,6 +37,8 @@ export interface DisclosuresForIdProofAnswer {
 /** What POST /v4/disclosures answers: every member the route declares. */
 export interface DisclosuresWriteRootAnswer {
   readonly governed: unknown;
+  readonly grantId: unknown;
+  readonly intentId: unknown;
   readonly status: unknown;
 }
 
@@ -50,6 +47,8 @@ export interface DisclosuresWriteRootBody {
   readonly actor?: unknown;
   readonly approvalRequired?: unknown;
   readonly approvalWaiverReason?: unknown;
+  readonly effectiveUntil?: unknown;
+  readonly effectiveUntilSeconds?: unknown;
   readonly fields?: unknown;
   readonly grantor?: unknown;
   readonly purpose?: unknown;
@@ -66,7 +65,9 @@ export interface DisclosuresWriteKeysAnswer {
   readonly authority: unknown;
   readonly governed: unknown;
   readonly intentId: unknown;
+  readonly keyId: unknown;
   readonly status: unknown;
+  readonly suite: unknown;
 }
 
 /** The body members POST /v4/disclosures/keys accepts. */
@@ -85,11 +86,6 @@ export class DisclosuresReads extends SubClient {
     const r = await this.rest<Partial<DisclosuresCheckAnswer>>('GET', `/v4/disclosures/check${query}`);
     return {
       authorized: genDeclared('GET /v4/disclosures/check', 'authorized', r.authorized),
-      hasAccess: genDeclared('GET /v4/disclosures/check', 'hasAccess', r.hasAccess),
-      id: genDeclared('GET /v4/disclosures/check', 'id', r.id),
-      identity: genDeclared('GET /v4/disclosures/check', 'identity', r.identity),
-      reason: genDeclared('GET /v4/disclosures/check', 'reason', r.reason),
-      state: genDeclared('GET /v4/disclosures/check', 'state', r.state),
       targetId: genDeclared('GET /v4/disclosures/check', 'targetId', r.targetId),
       targetType: genDeclared('GET /v4/disclosures/check', 'targetType', r.targetType),
       viewer: genDeclared('GET /v4/disclosures/check', 'viewer', r.viewer),
@@ -119,10 +115,13 @@ export class DisclosuresWrites extends SubClient {
 
   /** Send POST /v4/disclosures. */
   async root(body: DisclosuresWriteRootBody): Promise<DisclosuresWriteRootAnswer> {
-    genCheckBody('POST /v4/disclosures', body, [['actor', false], ['approvalRequired', false], ['approvalWaiverReason', false], ['fields', false], ['grantor', false], ['purpose', false], ['scopeTarget', false], ['scopeType', false], ['targetId', false], ['targetType', false], ['viewer', false], ['workflowStageScope', false]]);
-    const r = await this.rest<Partial<DisclosuresWriteRootAnswer>>('POST', '/v4/disclosures', { actor: body.actor, approvalRequired: body.approvalRequired, approvalWaiverReason: body.approvalWaiverReason, fields: body.fields, grantor: body.grantor, purpose: body.purpose, scopeTarget: body.scopeTarget, scopeType: body.scopeType, targetId: body.targetId, targetType: body.targetType, viewer: body.viewer, workflowStageScope: body.workflowStageScope });
+    genCheckBody('POST /v4/disclosures', body, [['actor', false], ['approvalRequired', false], ['approvalWaiverReason', false], ['effectiveUntil', false], ['effectiveUntilSeconds', false], ['fields', false], ['grantor', false], ['purpose', false], ['scopeTarget', false], ['scopeType', false], ['targetId', false], ['targetType', false], ['viewer', false], ['workflowStageScope', false]]);
+    const r = await this.rest<Partial<DisclosuresWriteRootAnswer>>('POST', '/v4/disclosures', { actor: body.actor, approvalRequired: body.approvalRequired, approvalWaiverReason: body.approvalWaiverReason, effectiveUntil: body.effectiveUntil, effectiveUntilSeconds: body.effectiveUntilSeconds, fields: body.fields, grantor: body.grantor, purpose: body.purpose,
+      scopeTarget: body.scopeTarget, scopeType: body.scopeType, targetId: body.targetId, targetType: body.targetType, viewer: body.viewer, workflowStageScope: body.workflowStageScope });
     return {
       governed: genDeclared('POST /v4/disclosures', 'governed', r.governed),
+      grantId: genDeclared('POST /v4/disclosures', 'grantId', r.grantId),
+      intentId: genDeclared('POST /v4/disclosures', 'intentId', r.intentId),
       status: genDeclared('POST /v4/disclosures', 'status', r.status),
     };
   }
@@ -135,7 +134,9 @@ export class DisclosuresWrites extends SubClient {
       authority: genDeclared('POST /v4/disclosures/keys', 'authority', r.authority),
       governed: genDeclared('POST /v4/disclosures/keys', 'governed', r.governed),
       intentId: genDeclared('POST /v4/disclosures/keys', 'intentId', r.intentId),
+      keyId: genDeclared('POST /v4/disclosures/keys', 'keyId', r.keyId),
       status: genDeclared('POST /v4/disclosures/keys', 'status', r.status),
+      suite: genDeclared('POST /v4/disclosures/keys', 'suite', r.suite),
     };
   }
 }
